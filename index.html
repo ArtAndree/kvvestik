@@ -1,0 +1,4347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glitch Matrix Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+            user-select: none;
+        }
+
+        body {
+            background-color: #000;
+            color: #8a2be2;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+            cursor: default;
+        }
+
+        /* Сканлайн на весь экран для всех страниц */
+        .global-scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            background: linear-gradient(transparent 50%, rgba(0, 255, 0, 0.03) 50%);
+            background-size: 100% 4px;
+            animation: scanline 8s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+
+        /* Кнопка Info на всех экранах */
+        .info-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background-color: #111;
+            color: #00ff00;
+            border: 3px solid #00ff00;
+            border-radius: 4px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 99999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 0 0 5px #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            transition: all 0.3s;
+        }
+
+        .info-button:hover {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 25px #00ff00;
+            transform: scale(1.1);
+        }
+
+        .info-button:active {
+            transform: scale(0.95);
+        }
+
+        /* Окно-папка с информацией */
+        .info-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 900px;
+            height: 70%;
+            background-color: rgba(5, 10, 20, 0.98);
+            border: 4px solid #00ffff;
+            box-shadow: 0 0 70px rgba(0, 255, 255, 0.6);
+            z-index: 1001;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: folderOpen 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
+        }
+
+        @keyframes folderOpen {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5) rotate(-10deg);
+            }
+            70% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.05) rotate(2deg);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+            }
+        }
+
+        /* Заголовок окна-папки */
+        .info-header {
+            background-color: #111;
+            color: #00ffff;
+            padding: 15px 25px;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 3px solid #00ffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .info-header .close-btn {
+            background: none;
+            border: none;
+            color: #ff3333;
+            font-size: 28px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .info-header .close-btn:hover {
+            background-color: #ff3333;
+            color: #000;
+            transform: rotate(90deg);
+        }
+
+        /* Содержимое окна */
+        .info-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Разделы информации */
+        .info-section {
+            background-color: rgba(10, 20, 30, 0.7);
+            border: 2px solid #0088ff;
+            border-radius: 8px;
+            padding: 25px;
+            transition: all 0.3s;
+        }
+
+        .info-section:hover {
+            transform: translateX(5px);
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .info-section h3 {
+            color: #0088ff;
+            font-size: 22px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 0 8px #0088ff;
+            border-bottom: 2px solid #0088ff;
+            padding-bottom: 8px;
+        }
+
+        .info-section ul {
+            list-style-type: none;
+            padding-left: 20px;
+        }
+
+        .info-section li {
+            color: #e6f7ff;
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .info-section li::before {
+            content: '▶';
+            position: absolute;
+            left: 0;
+            color: #00ffff;
+            font-size: 16px;
+        }
+
+        .info-section p {
+            color: #e6f7ff;
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        /* Экран входа в учетную запись - ПЕРВЫЙ ЭКРАН */
+        #account-login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .login-container {
+            width: 90%;
+            max-width: 800px;
+            background-color: rgba(10, 5, 20, 0.95);
+            border: 4px solid #8a2be2;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(138, 43, 226, 0.6);
+            position: relative;
+        }
+
+        .login-container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #8a2be2, #00ffff, #ff00ff, #8a2be2);
+            z-index: -1;
+            animation: borderGlow 3s linear infinite;
+            background-size: 400%;
+        }
+
+        @keyframes borderGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .login-container::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            background-color: rgba(10, 5, 20, 0.95);
+            z-index: -1;
+        }
+
+        .login-title {
+            color: #8a2be2;
+            font-size: 36px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 15px #8a2be2;
+            font-family: 'Arial Black', 'Courier New', monospace;
+        }
+
+        .code-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 50px;
+            flex-wrap: wrap;
+        }
+
+        .code-cell {
+            width: 80px;
+            height: 100px;
+            background-color: #111;
+            border: 3px solid #8a2be2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: #8a2be2;
+            font-weight: bold;
+            text-shadow: 0 0 10px #8a2be2;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .code-cell.active {
+            border-color: #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .code-cell.locked {
+            border-color: #00ff00;
+            background-color: rgba(0, 255, 0, 0.1);
+            color: #00ff00;
+            text-shadow: 0 0 15px #00ff00;
+            animation: cellLocked 0.5s ease-out;
+        }
+
+        .code-cell.error {
+            border-color: #ff3333;
+            background-color: rgba(255, 51, 51, 0.1);
+            color: #ff3333;
+            text-shadow: 0 0 15px #ff3333;
+            animation: errorShake 0.5s ease-out;
+        }
+
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes cellLocked {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .code-cell.animating {
+            animation: cellAnimation 0.1s infinite alternate;
+        }
+
+        @keyframes cellAnimation {
+            0% { opacity: 0.7; transform: translateY(-2px); }
+            100% { opacity: 1; transform: translateY(2px); }
+        }
+
+        .buttons-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+            margin-top: 30px;
+            position: relative;
+            min-height: 70px;
+        }
+
+        .login-btn {
+            background-color: #111;
+            color: #00ff00;
+            border: 3px solid #00ff00;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            min-width: 200px;
+            display: none;
+            margin-left: auto;
+        }
+
+        .login-btn:hover {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 30px #00ff00;
+            text-shadow: 0 0 5px #000;
+        }
+
+        #retry-btn {
+            background-color: #111;
+            color: #ff3333;
+            border: 3px solid #ff3333;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff3333;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.3);
+            min-width: 200px;
+            display: none;
+            margin-left: auto;
+        }
+
+        #retry-btn:hover {
+            background-color: #ff3333;
+            color: #000;
+            box-shadow: 0 0 30px #ff3333;
+            text-shadow: 0 0 5px #000;
+        }
+
+        #guess-btn {
+            background-color: #111;
+            color: #ff9900;
+            border: 3px solid #ff9900;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff9900;
+            box-shadow: 0 0 15px rgba(255, 153, 0, 0.3);
+            min-width: 200px;
+            position: relative;
+        }
+
+        #guess-btn:hover:not(:disabled) {
+            background-color: #ff9900;
+            color: #000;
+            box-shadow: 0 0 30px #ff9900;
+            text-shadow: 0 0 5px #000;
+        }
+
+        #guess-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-text {
+            color: #8a2be2;
+            font-size: 20px;
+            margin-top: 20px;
+            text-align: center;
+            height: 30px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #8a2be2;
+        }
+
+        .error-text {
+            color: #ff3333;
+            font-size: 24px;
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ff3333;
+            opacity: 0.9;
+            display: none;
+            animation: errorPulse 1s infinite alternate;
+        }
+
+        @keyframes errorPulse {
+            0% { opacity: 0.7; text-shadow: 0 0 5px #ff3333; }
+            100% { opacity: 1; text-shadow: 0 0 15px #ff3333; }
+        }
+
+        .warning-text {
+            color: #ff3333;
+            font-size: 18px;
+            margin-top: 15px;
+            text-align: center;
+            font-style: italic;
+            text-shadow: 0 0 5px #ff3333;
+            opacity: 0.8;
+        }
+
+        /* НОВЫЙ ЭКРАН ВВОДА КОДА */
+        #code-input-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+        }
+
+        .code-input-container {
+            width: 90%;
+            max-width: 800px;
+            background-color: rgba(5, 15, 25, 0.95);
+            border: 4px solid #00ffff;
+            padding: 50px;
+            text-align: center;
+            box-shadow: 0 0 80px rgba(0, 255, 255, 0.6);
+            position: relative;
+        }
+
+        .code-input-container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ffff, #ff00ff, #ffff00, #00ffff);
+            z-index: -1;
+            animation: borderGlow 3s linear infinite;
+            background-size: 400%;
+        }
+
+        .code-input-container::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            background-color: rgba(5, 15, 25, 0.95);
+            z-index: -1;
+        }
+
+        .code-input-title {
+            color: #00ffff;
+            font-size: 32px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 15px #00ffff;
+            font-family: 'Arial Black', 'Courier New', monospace;
+        }
+
+        .code-input-subtitle {
+            color: #8a2be2;
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 5px #8a2be2;
+        }
+
+        .code-input-cells {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .code-input-cell {
+            width: 70px;
+            height: 90px;
+            background-color: #111;
+            border: 3px solid #00ffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            color: #00ffff;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ffff;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            outline: none;
+        }
+
+        .code-input-cell:focus {
+            border-color: #00ff00;
+            box-shadow: 0 0 25px rgba(0, 255, 0, 0.7);
+            color: #00ff00;
+            text-shadow: 0 0 15px #00ff00;
+        }
+
+        .code-input-cell.correct {
+            border-color: #00ff00;
+            background-color: rgba(0, 255, 0, 0.15);
+            color: #00ff00;
+            text-shadow: 0 0 20px #00ff00;
+            animation: pulseGreen 0.5s ease-out;
+        }
+
+        .code-input-cell.incorrect {
+            border-color: #ff3333;
+            background-color: rgba(255, 51, 51, 0.15);
+            color: #ff3333;
+            text-shadow: 0 0 20px #ff3333;
+            animation: pulseRed 0.5s ease-out;
+        }
+
+        @keyframes pulseGreen {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); box-shadow: 0 0 40px rgba(0, 255, 0, 0.8); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes pulseRed {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); box-shadow: 0 0 40px rgba(255, 51, 51, 0.8); }
+            100% { transform: scale(1); }
+        }
+
+        .input-status {
+            color: #00ffff;
+            font-size: 22px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+            text-shadow: 0 0 8px #00ffff;
+            min-height: 40px;
+        }
+
+        .input-status.success {
+            color: #00ff00;
+            text-shadow: 0 0 15px #00ff00;
+            animation: successPulse 1s infinite alternate;
+        }
+
+        .input-status.error {
+            color: #ff3333;
+            text-shadow: 0 0 15px #ff3333;
+            animation: errorPulse 1s infinite alternate;
+        }
+
+        @keyframes successPulse {
+            0% { opacity: 0.8; text-shadow: 0 0 10px #00ff00; }
+            100% { opacity: 1; text-shadow: 0 0 20px #00ff00; }
+        }
+
+        .input-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .input-submit-btn {
+            background-color: #111;
+            color: #00ff00;
+            border: 3px solid #00ff00;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            min-width: 200px;
+        }
+
+        .input-submit-btn:hover {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 30px #00ff00;
+            text-shadow: 0 0 5px #000;
+        }
+
+        .input-back-btn {
+            background-color: #111;
+            color: #ff3333;
+            border: 3px solid #ff3333;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff3333;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.3);
+            min-width: 200px;
+        }
+
+        .input-back-btn:hover {
+            background-color: #ff3333;
+            color: #000;
+            box-shadow: 0 0 30px #ff3333;
+            text-shadow: 0 0 5px #000;
+        }
+
+        /* Полноэкранная менюшка */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            display: none;
+        }
+
+        /* Монитор на весь экран */
+        .monitor {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Эффект полосы глюка (сдвиг экрана) */
+        .glitch-shift {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            background: linear-gradient(transparent 50%, rgba(138, 43, 226, 0.1) 50%);
+            background-size: 100% 4px;
+            animation: glitchShift 0.1s infinite;
+        }
+
+        @keyframes glitchShift {
+            0% { transform: translateX(0); }
+            20% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); }
+            60% { transform: translateX(-1px); }
+            80% { transform: translateX(1px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* Эффект полосы глюка (горизонтальная полоса) */
+        .glitch-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(138, 43, 226, 0.7);
+            z-index: 6;
+            animation: glitchLine 8s infinite;
+            box-shadow: 0 0 10px rgba(138, 43, 226, 0.8);
+        }
+
+        @keyframes glitchLine {
+            0% { top: 10%; opacity: 0; }
+            10% { top: 15%; opacity: 1; }
+            20% { top: 30%; opacity: 0; }
+            30% { top: 45%; opacity: 1; }
+            40% { top: 60%; opacity: 0; }
+            50% { top: 75%; opacity: 1; }
+            60% { top: 85%; opacity: 0; }
+            70% { top: 70%; opacity: 1; }
+            80% { top: 50%; opacity: 0; }
+            90% { top: 25%; opacity: 1; }
+            100% { top: 10%; opacity: 0; }
+        }
+
+        .screen {
+            width: 90%;
+            max-width: 900px;
+            height: 70%;
+            position: relative;
+            padding: 40px 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            background-color: rgba(20, 0, 30, 0.9);
+            border: 3px solid #8a2be2;
+            box-shadow: 0 0 50px rgba(138, 43, 226, 0.5);
+            z-index: 2;
+            overflow: visible;
+        }
+
+        /* Сканлайны внутри монитора */
+        .monitor-scanline {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.3);
+            z-index: 8;
+            animation: monitorScanline 5s linear infinite;
+            box-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+        }
+
+        @keyframes monitorScanline {
+            0% { top: -2px; opacity: 0; }
+            10% { top: 10%; opacity: 1; }
+            90% { top: 90%; opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Текст "ОЖИДАЙТЕ" */
+        #waiting-text {
+            color: #8a2be2;
+            font-size: 48px;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            font-weight: 900;
+            font-family: 'Arial Black', 'Courier New', monospace;
+            text-shadow: 0 0 15px #8a2be2;
+            margin: 0;
+            animation: waitingPulse 2s infinite alternate;
+            display: block;
+            text-align: center;
+            position: relative;
+            top: auto;
+            left: auto;
+            transform: none;
+            margin: 30px 0;
+        }
+
+        @keyframes waitingPulse {
+            0% { opacity: 1; text-shadow: 0 0 20px #8a2be2, 0 0 30px #8a2be2; }
+            100% { opacity: 0.3; text-shadow: 0 0 5px #8a2be2; }
+        }
+
+        /* Эффект глюка для текста */
+        .glitch {
+            position: relative;
+            color: #8a2be2;
+            font-size: 48px;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glitch::before {
+            animation: glitch-effect 3s infinite linear alternate-reverse;
+            left: 2px;
+            text-shadow: -2px 0 #00ffff;
+            clip: rect(44px, 450px, 56px, 0);
+            opacity: 0.8;
+        }
+
+        .glitch::after {
+            animation: glitch-effect 2s infinite linear alternate-reverse;
+            left: -2px;
+            text-shadow: 2px 0 #ffff00;
+            clip: rect(44px, 450px, 56px, 0);
+            opacity: 0.8;
+        }
+
+        @keyframes glitch-effect {
+            0% { clip: rect(31px, 9999px, 94px, 0); }
+            5% { clip: rect(112px, 9999px, 76px, 0); }
+            10% { clip: rect(85px, 9999px, 77px, 0); }
+            15% { clip: rect(91px, 9999px, 98px, 0); }
+            20% { clip: rect(14px, 9999px, 33px, 0); }
+            25% { clip: rect(86px, 9999px, 70px, 0); }
+            30% { clip: rect(111px, 9999px, 74px, 0); }
+            35% { clip: rect(25px, 9999px, 30px, 0); }
+            40% { clip: rect(75px, 9999px, 52px, 0); }
+            45% { clip: rect(112px, 9999px, 24px, 0); }
+            50% { clip: rect(69px, 9999px, 85px, 0); }
+            55% { clip: rect(112px, 9999px, 39px, 0); }
+            60% { clip: rect(10px, 9999px, 35px, 0); }
+            65% { clip: rect(79px, 9999px, 93px, 0); }
+            70% { clip: rect(107px, 9999px, 73px, 0); }
+            75% { clip: rect(90px, 9999px, 95px, 0); }
+            80% { clip: rect(12px, 9999px, 89px, 0); }
+            85% { clip: rect(73px, 9999px, 29px, 0); }
+            90% { clip: rect(103px, 9999px, 75px, 0); }
+            95% { clip: rect(78px, 9999px, 102px, 0); }
+            100% { clip: rect(119px, 9999px, 54px, 0); }
+        }
+
+        /* Анимация загрузки */
+        .loading-bar {
+            width: 80%;
+            height: 25px;
+            border: 3px solid #8a2be2;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+            background-color: #111;
+        }
+
+        .loading-progress {
+            height: 100%;
+            width: 0%;
+            background: repeating-linear-gradient(
+                45deg,
+                #8a2be2,
+                #8a2be2 10px,
+                #4b0082 10px,
+                #4b0082 20px
+            );
+            animation: loading 4s steps(12) forwards;
+        }
+
+        @keyframes loading {
+            0% { width: 0%; }
+            10% { width: 12%; }
+            20% { width: 25%; }
+            30% { width: 35%; }
+            40% { width: 42%; }
+            50% { width: 50%; }
+            55% { width: 53%; }
+            60% { width: 63%; }
+            65% { width: 68%; }
+            70% { width: 75%; }
+            75% { width: 78%; }
+            80% { width: 88%; }
+            85% { width: 91%; }
+            90% { width: 94%; }
+            95% { width: 97%; }
+            100% { width: 100%; }
+        }
+
+        /* Кнопка ВОЙТИ */
+        #enter-button {
+            background-color: #111;
+            color: #00ff00;
+            border: 4px solid #00ff00;
+            padding: 20px 50px;
+            font-size: 28px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.3s;
+            display: none;
+            opacity: 0;
+            z-index: 20;
+            font-weight: 900;
+            font-family: 'Arial Black', 'Courier New', monospace;
+            text-shadow: 0 0 5px #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            white-space: nowrap;
+            min-width: 300px;
+            max-width: 90%;
+            margin: 30px 0 0 0;
+            position: relative;
+            box-sizing: border-box;
+            animation: simpleAppear 0.8s ease-out forwards;
+        }
+
+        #enter-button:hover {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 40px #00ff00;
+            text-shadow: 0 0 5px #000;
+        }
+
+        #enter-button:active {
+            transform: scale(0.95);
+        }
+
+        /* Контейнер для кнопки с позиционированием */
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin: 15px 0;
+            padding: 10px;
+            height: 180px;
+            position: relative;
+        }
+
+        /* Простая анимация появления кнопки ВОЙТИ */
+        @keyframes simpleAppear {
+            0% { 
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            70% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+            100% { 
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Рабочий экран */
+        #desktop-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: flex-start;
+            z-index: 50;
+            padding: 20px;
+            cursor: default;
+        }
+
+        /* Окно с правилами */
+        #rules-window {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 800px;
+            background-color: rgba(10, 5, 20, 0.97);
+            border: 4px solid #8a2be2;
+            box-shadow: 0 0 80px rgba(138, 43, 226, 0.7);
+            z-index: 100;
+            padding: 40px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: rulesAppear 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
+            overflow: hidden;
+        }
+
+        @keyframes rulesAppear {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5) rotate(-15deg);
+            }
+            70% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.05) rotate(5deg);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+            }
+        }
+
+        .rules-header {
+            color: #8a2be2;
+            font-size: 42px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: 900;
+            text-shadow: 0 0 20px #8a2be2;
+            font-family: 'Arial Black', 'Courier New', monospace;
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        .rules-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 80%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #8a2be2, transparent);
+        }
+
+        .rules-content {
+            color: #e6d6ff;
+            font-size: 22px;
+            line-height: 1.6;
+            margin-bottom: 40px;
+            text-align: left;
+            font-family: 'Courier New', monospace;
+            max-height: 50vh;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: rgba(20, 10, 30, 0.7);
+            border: 2px solid rgba(138, 43, 226, 0.3);
+            border-radius: 5px;
+        }
+
+        .rules-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .rules-list li {
+            margin-bottom: 20px;
+            padding-left: 30px;
+            position: relative;
+            padding: 15px 15px 15px 45px;
+            background-color: rgba(138, 43, 226, 0.1);
+            border-left: 3px solid #8a2be2;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.3s;
+        }
+
+        .rules-list li:hover {
+            background-color: rgba(138, 43, 226, 0.2);
+            transform: translateX(5px);
+        }
+
+        .rules-list li::before {
+            content: '▸';
+            position: absolute;
+            left: 15px;
+            color: #00ffff;
+            font-size: 24px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .rules-list li strong {
+            color: #8a2be2;
+            font-weight: bold;
+        }
+
+        #remember-button {
+            background-color: #111;
+            color: #00ff00;
+            border: 4px solid #00ff00;
+            padding: 20px 50px;
+            font-size: 26px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.3s;
+            font-weight: 900;
+            font-family: 'Arial Black', 'Courier New', monospace;
+            text-shadow: 0 0 5px #00ff00;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+            min-width: 280px;
+            position: relative;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        #remember-button:hover {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 50px #00ff00;
+            text-shadow: 0 0 5px #000;
+            transform: scale(1.05);
+        }
+
+        #remember-button:active {
+            transform: scale(0.95);
+        }
+
+        #remember-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 0, 0.2), transparent);
+            transition: left 0.7s;
+        }
+
+        #remember-button:hover::before {
+            left: 100%;
+        }
+
+        .rules-footer {
+            color: #8a2be2;
+            font-size: 18px;
+            text-align: center;
+            margin-top: 25px;
+            font-style: italic;
+            opacity: 0.8;
+            text-shadow: 0 0 10px #8a2be2;
+        }
+
+        /* Консоль на рабочем столе */
+        .console-window {
+            width: 95%;
+            max-width: 1400px;
+            height: 85%;
+            background-color: rgba(0, 20, 10, 0.97);
+            border: 6px solid #00ff00;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 255, 0, 0.5), 
+                        0 0 100px rgba(0, 255, 0, 0.2) inset;
+            cursor: default;
+            display: none;
+        }
+
+        .console-header {
+            background-color: #111;
+            color: #00ff00;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-bottom: 3px solid #00ff00;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: default;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .console-content {
+            padding: 30px;
+            height: calc(100% - 60px);
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            cursor: default;
+        }
+
+        /* Консольные строки */
+        .console-line {
+            color: #00ff00;
+            font-size: 22px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            position: relative;
+            padding-left: 25px;
+            cursor: default;
+            opacity: 0;
+            height: 0;
+            overflow: hidden;
+            transition: opacity 0.3s, height 0.3s;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+        }
+
+        .console-line.visible {
+            opacity: 1;
+            height: auto;
+            min-height: 40px;
+        }
+
+        .console-line.typing {
+            border-right: 4px solid #00ff00;
+            animation: blink-caret 0.75s step-end infinite;
+        }
+
+        .console-line::before {
+            content: ">";
+            position: absolute;
+            left: 0;
+            color: #8a2be2;
+            font-size: 26px;
+            text-shadow: 0 0 10px #8a2be2;
+        }
+
+        /* Счетчик попыток для интерактивной консоли */
+        .attempts-counter {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            color: #00ff00;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            z-index: 10;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 5px 15px;
+            border: 2px solid #00ff00;
+            border-radius: 4px;
+        }
+
+        /* Стили для интерактивных полей ввода */
+        .word-input {
+            background-color: rgba(0, 0, 0, 0.5);
+            border: 2px solid #8a2be2;
+            color: #00ffff;
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            padding: 5px 10px;
+            margin: 0 5px;
+            width: 150px;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .word-input:focus {
+            border-color: #00ff00;
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        .word-input.correct {
+            border-color: #00ff00;
+            background-color: rgba(0, 255, 0, 0.1);
+            color: #00ff00;
+        }
+
+        .word-input.incorrect {
+            border-color: #ff3333;
+            background-color: rgba(255, 51, 51, 0.1);
+            color: #ff3333;
+        }
+
+        /* Кнопка проверки */
+        #check-words-btn {
+            background-color: #111;
+            color: #00ff00;
+            border: 3px solid #00ff00;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+            margin-top: 30px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        #check-words-btn:hover:not(:disabled) {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 30px #00ff00;
+            text-shadow: 0 0 5px #000;
+        }
+
+        #check-words-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Кнопка Заново */
+        #reset-words-btn {
+            background-color: #111;
+            color: #ff9900;
+            border: 3px solid #ff9900;
+            padding: 15px 40px;
+            font-size: 22px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff9900;
+            box-shadow: 0 0 15px rgba(255, 153, 0, 0.3);
+            margin-top: 20px;
+            display: none;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        #reset-words-btn:hover {
+            background-color: #ff9900;
+            color: #000;
+            box-shadow: 0 0 30px #ff9900;
+            text-shadow: 0 0 5px #000;
+        }
+
+        /* Статус проверки */
+        .console-status {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            border: 2px solid;
+        }
+
+        .console-status.success {
+            color: #00ff00;
+            border-color: #00ff00;
+            background-color: rgba(0, 255, 0, 0.1);
+        }
+
+        .console-status.error {
+            color: #ff3333;
+            border-color: #ff3333;
+            background-color: rgba(255, 51, 51, 0.1);
+        }
+
+        /* Экран конца */
+        #end-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Руны матрицы */
+        .matrix-rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .rune {
+            position: absolute;
+            color: #8a2be2;
+            font-size: 24px;
+            font-family: 'Courier New', monospace;
+            opacity: 0.9;
+            text-shadow: 0 0 8px #8a2be2;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 1;
+            animation: runeFall linear forwards;
+        }
+
+        @keyframes runeFall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        /* Экран выбора действий - ПЕРЕРАБОТАННЫЙ */
+        #action-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            overflow: hidden;
+        }
+
+        /* Монитор для экрана действий */
+        .action-monitor {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Эффекты для монитора экрана действий */
+        .action-glitch-shift {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            background: linear-gradient(transparent 50%, rgba(0, 255, 0, 0.05) 50%);
+            background-size: 100% 4px;
+            animation: glitchShift 0.1s infinite;
+        }
+
+        .action-glitch-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.4);
+            z-index: 6;
+            animation: actionGlitchLine 6s infinite;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.6);
+        }
+
+        @keyframes actionGlitchLine {
+            0% { top: 5%; opacity: 0; }
+            10% { top: 10%; opacity: 1; }
+            25% { top: 25%; opacity: 0; }
+            35% { top: 40%; opacity: 1; }
+            50% { top: 55%; opacity: 0; }
+            60% { top: 70%; opacity: 1; }
+            75% { top: 85%; opacity: 0; }
+            85% { top: 65%; opacity: 1; }
+            95% { top: 30%; opacity: 0; }
+            100% { top: 5%; opacity: 0; }
+        }
+
+        /* Сканлайн для экрана действий */
+        .action-monitor-scanline {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 0, 0.2);
+            z-index: 8;
+            animation: actionMonitorScanline 4s linear infinite;
+            box-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+        }
+
+        @keyframes actionMonitorScanline {
+            0% { top: -2px; opacity: 0; }
+            10% { top: 10%; opacity: 1; }
+            90% { top: 90%; opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .action-static-noise {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* Матричный дождь для экрана действий (темнее) */
+        .action-matrix-rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+            opacity: 0.15;
+        }
+
+        .action-rune {
+            position: absolute;
+            color: #00ff00;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            opacity: 0.3;
+            text-shadow: 0 0 5px #00ff00;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 2;
+            animation: runeFall linear forwards;
+        }
+
+        .action-container {
+            width: 90%;
+            max-width: 900px;
+            background-color: rgba(5, 15, 25, 0.95);
+            border: 4px solid #00ff00;
+            padding: 60px 40px;
+            text-align: center;
+            box-shadow: 0 0 80px rgba(0, 255, 0, 0.6);
+            position: relative;
+            animation: actionAppear 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
+            z-index: 10;
+        }
+
+        @keyframes actionAppear {
+            0% {
+                opacity: 0;
+                transform: scale(0.5) rotate(-10deg);
+            }
+            70% {
+                opacity: 1;
+                transform: scale(1.05) rotate(2deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .action-container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ff00, #00ffff, #00ff00, #00ffff);
+            z-index: -1;
+            animation: borderGlow 3s linear infinite;
+            background-size: 400%;
+        }
+
+        .action-container::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            background-color: rgba(5, 15, 25, 0.95);
+            z-index: -1;
+        }
+
+        .action-title {
+            color: #00ff00;
+            font-size: 42px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ff00;
+            font-family: 'Arial Black', 'Courier New', monospace;
+        }
+
+        .action-subtitle {
+            color: #00ffff;
+            font-size: 24px;
+            margin-bottom: 50px;
+            text-shadow: 0 0 10px #00ffff;
+            font-weight: bold;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .action-btn {
+            flex: 1;
+            background-color: rgba(10, 20, 30, 0.9);
+            border: 4px solid;
+            padding: 40px 30px;
+            cursor: pointer;
+            transition: all 0.4s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 250px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 0 50px;
+        }
+
+        .action-btn:active {
+            transform: translateY(-5px);
+        }
+
+        .delete-btn {
+            border-color: #ff3333;
+            color: #ff3333;
+        }
+
+        .delete-btn:hover {
+            background-color: rgba(255, 51, 51, 0.1);
+            box-shadow: 0 0 50px rgba(255, 51, 51, 0.7);
+        }
+
+        .refresh-btn {
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .refresh-btn:hover {
+            background-color: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 50px rgba(0, 255, 0, 0.7);
+        }
+
+        /* Иконки для кнопок в стиле киберпанк */
+        .btn-icon {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Иконка удаления (крестик в круге) */
+        .delete-btn .btn-icon::before,
+        .delete-btn .btn-icon::after {
+            content: '';
+            position: absolute;
+            background-color: currentColor;
+            border-radius: 2px;
+            top: 50%;
+            left: 50%;
+        }
+
+        .delete-btn .btn-icon::before {
+            width: 70px;
+            height: 10px;
+            transform: translate(-50%, -50%) rotate(45deg);
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .delete-btn .btn-icon::after {
+            width: 70px;
+            height: 10px;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        /* Внешний круг для иконки удаления */
+        .delete-btn .btn-icon {
+            border: 4px solid currentColor;
+            border-radius: 50%;
+            box-shadow: 0 0 25px currentColor;
+        }
+
+        /* Иконка перезапуска (две стрелки по кругу) */
+        .refresh-btn .btn-icon {
+            border: 4px solid currentColor;
+            border-radius: 50%;
+            box-shadow: 0 0 25px currentColor;
+        }
+
+        /* Первая стрелка (большая) */
+        .refresh-btn .btn-icon::before {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            border: 4px solid transparent;
+            border-top-color: currentColor;
+            border-right-color: currentColor;
+            border-radius: 50%;
+            animation: refreshRotate 2s linear infinite;
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        /* Вторая стрелка (меньшая, внутри) */
+        .refresh-btn .btn-icon::after {
+            content: '';
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            border: 3px solid transparent;
+            border-bottom-color: currentColor;
+            border-left-color: currentColor;
+            border-radius: 50%;
+            animation: refreshRotateReverse 1.5s linear infinite;
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        @keyframes refreshRotate {
+            0% { transform: translate(-50%, -50%) rotate(45deg); }
+            100% { transform: translate(-50%, -50%) rotate(405deg); }
+        }
+
+        @keyframes refreshRotateReverse {
+            0% { transform: translate(-50%, -50%) rotate(-45deg); }
+            100% { transform: translate(-50%, -50%) rotate(-405deg); }
+        }
+
+        .btn-text {
+            font-size: 28px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .btn-description {
+            font-size: 18px;
+            opacity: 0.8;
+            max-width: 250px;
+            line-height: 1.4;
+        }
+
+        .action-divider {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            min-width: 100px;
+        }
+
+        .divider-line {
+            width: 2px;
+            height: 60px;
+            background: linear-gradient(to bottom, transparent, #00ffff, transparent);
+        }
+
+        .divider-text {
+            color: #00ffff;
+            font-size: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px #00ffff;
+            padding: 5px 15px;
+            background-color: rgba(0, 255, 255, 0.1);
+            border-radius: 20px;
+        }
+
+        .action-status {
+            color: #00ffff;
+            font-size: 22px;
+            margin: 30px 0;
+            text-align: center;
+            min-height: 40px;
+            font-weight: bold;
+            text-shadow: 0 0 8px #00ffff;
+        }
+
+        .action-status.success {
+            color: #00ff00;
+            text-shadow: 0 0 15px #00ff00;
+            animation: successPulse 1s infinite alternate;
+        }
+
+        .action-status.error {
+            color: #ff3333;
+            text-shadow: 0 0 15px #ff3333;
+            animation: errorPulse 1s infinite alternate;
+        }
+
+        /* Убрали кнопку назад */
+        .action-back-btn {
+            display: none;
+        }
+
+        /* Статус загрузки */
+        .status-text {
+            margin: 20px 0;
+            font-size: 22px;
+            color: #8a2be2;
+            text-align: center;
+            height: 30px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #8a2be2;
+        }
+
+        /* Эффект мерцания */
+        .flicker {
+            animation: flickerAnimation 0.15s infinite;
+        }
+
+        @keyframes flickerAnimation {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        /* Эффект статического шума */
+        .static-noise {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.1'/%3E%3C/svg%3E");
+            opacity: 0.05;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* Контейнер для верхнего контента */
+        .top-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* Новые стили для экранов процесса */
+        .process-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2500;
+            overflow: hidden;
+        }
+
+        .process-monitor {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .process-container {
+            width: 90%;
+            max-width: 1000px;
+            background-color: rgba(5, 15, 25, 0.97);
+            border: 4px solid;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 0 100px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .process-container.delete {
+            border-color: #ff3333;
+            box-shadow: 0 0 100px rgba(255, 51, 51, 0.7);
+        }
+
+        .process-container.delete::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff3333, #ff6666, #ff3333, #ff6666);
+            z-index: -1;
+            animation: borderGlow 3s linear infinite;
+            background-size: 400%;
+        }
+
+        .process-container.restart {
+            border-color: #00ff00;
+            box-shadow: 0 0 100px rgba(0, 255, 0, 0.7);
+        }
+
+        .process-container.restart::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #00ff00, #00ffff, #00ff00, #00ffff);
+            z-index: -1;
+            animation: borderGlow 3s linear infinite;
+            background-size: 400%;
+        }
+
+        .process-container::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            right: 2px;
+            bottom: 2px;
+            background-color: rgba(5, 15, 25, 0.97);
+            z-index: -1;
+        }
+
+        .process-title {
+            font-size: 42px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            font-family: 'Arial Black', 'Courier New', monospace;
+            text-shadow: 0 0 20px;
+        }
+
+        .process-title.delete {
+            color: #ff3333;
+            text-shadow: 0 0 20px #ff3333;
+        }
+
+        .process-title.restart {
+            color: #00ff00;
+            text-shadow: 0 0 20px #00ff00;
+        }
+
+        .process-loading-bar {
+            width: 100%;
+            height: 30px;
+            border: 3px solid;
+            margin: 30px 0;
+            overflow: hidden;
+            position: relative;
+            background-color: #111;
+        }
+
+        .process-loading-bar.delete {
+            border-color: #ff3333;
+        }
+
+        .process-loading-bar.restart {
+            border-color: #00ff00;
+        }
+
+        .process-loading-progress {
+            height: 100%;
+            width: 0%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: width 0.1s linear;
+        }
+
+        .process-loading-progress.delete {
+            background: repeating-linear-gradient(
+                45deg,
+                #ff3333,
+                #ff3333 10px,
+                #cc0000 10px,
+                #cc0000 20px
+            );
+        }
+
+        .process-loading-progress.restart {
+            background: repeating-linear-gradient(
+                45deg,
+                #00ff00,
+                #00ff00 10px,
+                #009900 10px,
+                #009900 20px
+            );
+        }
+
+        .process-terminal {
+            width: 100%;
+            height: 400px;
+            background-color: rgba(0, 0, 0, 0.9);
+            border: 3px solid;
+            margin-top: 30px;
+            overflow-y: auto;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .process-terminal.delete {
+            border-color: #ff3333;
+            color: #ff3333;
+        }
+
+        .process-terminal.restart {
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .process-terminal-line {
+            margin-bottom: 10px;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .process-terminal-final {
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            margin: 50px 0;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            opacity: 0;
+            animation: finalMessageAppear 2s forwards;
+        }
+
+        @keyframes finalMessageAppear {
+            0% {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .process-terminal-final.delete {
+            color: #ff3333;
+            text-shadow: 0 0 30px #ff3333;
+        }
+
+        .process-terminal-final.restart {
+            color: #00ff00;
+            text-shadow: 0 0 30px #00ff00;
+        }
+
+        /* Эффекты для экранов процесса */
+        .process-glitch-shift {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            animation: glitchShift 0.1s infinite;
+        }
+
+        .process-glitch-shift.delete {
+            background: linear-gradient(transparent 50%, rgba(255, 51, 51, 0.05) 50%);
+            background-size: 100% 4px;
+        }
+
+        .process-glitch-shift.restart {
+            background: linear-gradient(transparent 50%, rgba(0, 255, 0, 0.05) 50%);
+            background-size: 100% 4px;
+        }
+
+        .process-static-noise {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .screen {
+                width: 95%;
+                height: 80%;
+                padding: 20px 15px;
+            }
+            
+            .console-window {
+                width: 97%;
+                height: 88%;
+                border: 5px solid #00ff00;
+            }
+            
+            .console-line {
+                font-size: 20px;
+            }
+            
+            .console-header {
+                font-size: 18px;
+                padding: 12px 20px;
+            }
+            
+            #enter-button {
+                padding: 15px 30px;
+                font-size: 22px;
+                min-width: 280px;
+            }
+            
+            #waiting-text {
+                font-size: 36px;
+            }
+            
+            .glitch {
+                font-size: 32px;
+            }
+            
+            .loading-bar {
+                height: 20px;
+            }
+            
+            .button-container {
+                height: 160px;
+            }
+            
+            .login-container {
+                width: 95%;
+                padding: 25px;
+            }
+            
+            .login-title {
+                font-size: 28px;
+            }
+            
+            .code-cell {
+                width: 60px;
+                height: 80px;
+                font-size: 36px;
+            }
+            
+            .code-container {
+                gap: 15px;
+            }
+            
+            #guess-btn, .login-btn, #retry-btn {
+                padding: 12px 25px;
+                font-size: 18px;
+                min-width: 160px;
+            }
+            
+            .buttons-container {
+                gap: 20px;
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .login-btn, #retry-btn {
+                margin-left: 0;
+                margin-top: 10px;
+            }
+            
+            .info-window {
+                width: 95%;
+                height: 80%;
+            }
+            
+            .info-header {
+                font-size: 20px;
+                padding: 12px 20px;
+            }
+            
+            .info-content {
+                padding: 20px;
+            }
+            
+            .info-section {
+                padding: 20px;
+            }
+            
+            .info-section h3 {
+                font-size: 20px;
+            }
+            
+            .info-section li,
+            .info-section p {
+                font-size: 16px;
+            }
+            
+            .info-button {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+                top: 15px;
+                right: 15px;
+                border-radius: 4px;
+            }
+            
+            #rules-window {
+                width: 95%;
+                padding: 25px;
+            }
+            
+            .rules-header {
+                font-size: 32px;
+            }
+            
+            .rules-content {
+                font-size: 18px;
+            }
+            
+            #remember-button {
+                padding: 15px 30px;
+                font-size: 22px;
+                min-width: 240px;
+            }
+            
+            .rules-footer {
+                font-size: 14px;
+                margin-top: 15px;
+            }
+            
+            /* Адаптивность для нового экрана */
+            .code-input-container {
+                width: 95%;
+                padding: 30px;
+            }
+            
+            .code-input-title {
+                font-size: 26px;
+            }
+            
+            .code-input-cell {
+                width: 55px;
+                height: 75px;
+                font-size: 34px;
+            }
+            
+            .input-submit-btn, .input-back-btn {
+                padding: 12px 25px;
+                font-size: 18px;
+                min-width: 160px;
+            }
+            
+            .input-status {
+                font-size: 18px;
+            }
+            
+            /* Адаптивность для интерактивных полей */
+            .word-input {
+                width: 120px;
+                font-size: 18px;
+                padding: 4px 8px;
+            }
+            
+            .attempts-counter {
+                font-size: 16px;
+                padding: 4px 12px;
+            }
+            
+            #check-words-btn, #reset-words-btn {
+                padding: 12px 30px;
+                font-size: 18px;
+            }
+            
+            /* Адаптивность для экрана действий */
+            .action-buttons {
+                flex-direction: column;
+                gap: 30px;
+            }
+            
+            .action-btn {
+                width: 100%;
+                min-height: 200px;
+                padding: 30px 20px;
+            }
+            
+            .action-divider {
+                flex-direction: row;
+                width: 100%;
+                min-width: auto;
+            }
+            
+            .divider-line {
+                width: 100px;
+                height: 2px;
+                background: linear-gradient(to right, transparent, #00ffff, transparent);
+            }
+            
+            .btn-icon {
+                width: 80px;
+                height: 80px;
+            }
+            
+            .delete-btn .btn-icon::before,
+            .delete-btn .btn-icon::after {
+                width: 55px;
+                height: 8px;
+            }
+            
+            .refresh-btn .btn-icon::before {
+                width: 32px;
+                height: 32px;
+            }
+            
+            .refresh-btn .btn-icon::after {
+                width: 20px;
+                height: 20px;
+            }
+            
+            .btn-text {
+                font-size: 24px;
+            }
+            
+            .action-title {
+                font-size: 36px;
+            }
+            
+            .action-subtitle {
+                font-size: 20px;
+            }
+            
+            .action-container {
+                width: 95%;
+                padding: 40px 20px;
+            }
+            
+            /* Адаптивность для новых экранов */
+            .process-container {
+                width: 95%;
+                padding: 30px;
+            }
+            
+            .process-title {
+                font-size: 32px;
+            }
+            
+            .process-terminal {
+                height: 350px;
+                font-size: 16px;
+            }
+            
+            .process-terminal-final {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .screen {
+                height: 85%;
+                padding: 15px 10px;
+            }
+            
+            .console-window {
+                width: 99%;
+                height: 90%;
+                border: 4px solid #00ff00;
+            }
+            
+            .console-line {
+                font-size: 18px;
+                padding-left: 20px;
+            }
+            
+            .console-line::before {
+                font-size: 22px;
+            }
+            
+            .console-header {
+                font-size: 16px;
+                padding: 10px 15px;
+            }
+            
+            .console-content {
+                padding: 20px 15px;
+            }
+            
+            #enter-button {
+                padding: 12px 20px;
+                font-size: 18px;
+                min-width: 240px;
+                letter-spacing: 2px;
+            }
+            
+            #waiting-text {
+                font-size: 28px;
+            }
+            
+            .glitch {
+                font-size: 26px;
+                letter-spacing: 3px;
+            }
+            
+            .status-text {
+                font-size: 18px;
+            }
+            
+            .button-container {
+                height: 150px;
+            }
+            
+            .login-container {
+                width: 98%;
+                padding: 20px 15px;
+            }
+            
+            .login-title {
+                font-size: 24px;
+                margin-bottom: 30px;
+            }
+            
+            .code-cell {
+                width: 50px;
+                height: 70px;
+                font-size: 30px;
+            }
+            
+            .code-container {
+                gap: 10px;
+                margin-bottom: 40px;
+            }
+            
+            #guess-btn, .login-btn, #retry-btn {
+                padding: 10px 20px;
+                font-size: 16px;
+                min-width: 140px;
+            }
+            
+            .buttons-container {
+                flex-direction: column;
+                gap: 15px;
+                align-items: center;
+            }
+            
+            .login-btn, #retry-btn {
+                margin-left: 0;
+                margin-top: 0;
+            }
+            
+            .progress-text {
+                font-size: 16px;
+            }
+            
+            .error-text {
+                font-size: 18px;
+            }
+            
+            .warning-text {
+                font-size: 14px;
+            }
+            
+            .info-window {
+                width: 98%;
+                height: 85%;
+            }
+            
+            .info-header {
+                font-size: 18px;
+                padding: 10px 15px;
+            }
+            
+            .info-content {
+                padding: 15px;
+                gap: 20px;
+            }
+            
+            .info-section {
+                padding: 15px;
+            }
+            
+            .info-section h3 {
+                font-size: 18px;
+            }
+            
+            .info-section li,
+            .info-section p {
+                font-size: 15px;
+            }
+            
+            .info-button {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+                top: 10px;
+                right: 10px;
+                border-radius: 4px;
+            }
+            
+            #rules-window {
+                width: 98%;
+                padding: 15px;
+            }
+            
+            .rules-header {
+                font-size: 26px;
+                margin-bottom: 20px;
+            }
+            
+            .rules-content {
+                font-size: 16px;
+                padding: 15px;
+                margin-bottom: 25px;
+            }
+            
+            .rules-list li {
+                padding: 12px 12px 12px 35px;
+                margin-bottom: 12px;
+            }
+            
+            #remember-button {
+                padding: 12px 20px;
+                font-size: 18px;
+                min-width: 200px;
+            }
+            
+            .rules-footer {
+                font-size: 14px;
+                margin-top: 15px;
+            }
+            
+            /* Адаптивность для нового экрана */
+            .code-input-container {
+                width: 98%;
+                padding: 20px;
+            }
+            
+            .code-input-title {
+                font-size: 22px;
+                margin-bottom: 25px;
+            }
+            
+            .code-input-cell {
+                width: 45px;
+                height: 65px;
+                font-size: 28px;
+            }
+            
+            .code-input-cells {
+                gap: 10px;
+                margin-bottom: 30px;
+            }
+            
+            .input-submit-btn, .input-back-btn {
+                padding: 10px 15px;
+                font-size: 16px;
+                min-width: 140px;
+            }
+            
+            .input-buttons {
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+            
+            .input-status {
+                font-size: 16px;
+                margin: 15px 0;
+            }
+            
+            /* Адаптивность для интерактивных полей */
+            .word-input {
+                width: 100px;
+                font-size: 16px;
+                padding: 3px 6px;
+                margin: 0 3px;
+            }
+            
+            .attempts-counter {
+                font-size: 14px;
+                padding: 3px 10px;
+            }
+            
+            #check-words-btn, #reset-words-btn {
+                padding: 10px 20px;
+                font-size: 16px;
+            }
+            
+            .console-line.interactive {
+                font-size: 18px;
+                line-height: 1.6;
+            }
+            
+            /* Адаптивность для экрана действий */
+            .action-container {
+                width: 98%;
+                padding: 40px 20px;
+            }
+            
+            .action-title {
+                font-size: 28px;
+            }
+            
+            .action-subtitle {
+                font-size: 18px;
+                margin-bottom: 40px;
+            }
+            
+            .action-btn {
+                min-height: 180px;
+                padding: 25px 15px;
+            }
+            
+            .btn-icon {
+                width: 60px;
+                height: 60px;
+                margin-bottom: 15px;
+            }
+            
+            .delete-btn .btn-icon::before,
+            .delete-btn .btn-icon::after {
+                width: 45px;
+                height: 6px;
+            }
+            
+            .refresh-btn .btn-icon::before {
+                width: 25px;
+                height: 25px;
+            }
+            
+            .refresh-btn .btn-icon::after {
+                width: 15px;
+                height: 15px;
+            }
+            
+            .btn-text {
+                font-size: 20px;
+            }
+            
+            .btn-description {
+                font-size: 16px;
+            }
+            
+            /* Адаптивность для новых экранов */
+            .process-container {
+                width: 98%;
+                padding: 20px;
+            }
+            
+            .process-title {
+                font-size: 26px;
+            }
+            
+            .process-terminal {
+                height: 300px;
+                font-size: 14px;
+                padding: 15px;
+            }
+            
+            .process-terminal-final {
+                font-size: 22px;
+            }
+            
+            .process-loading-bar {
+                height: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Глобальный сканлайн на весь экран -->
+    <div class="global-scanline"></div>
+
+    <!-- Кнопка Info на экране консоли -->
+    <button class="info-button" id="info-btn">i</button>
+
+    <!-- Окно-папка с информацией -->
+    <div id="info-window" class="info-window">
+        <div class="info-header">
+            <span>ПАПКА СИСТЕМНОЙ ИНФОРМАЦИИ</span>
+            <button class="close-btn" id="close-info-btn">×</button>
+        </div>
+        <div class="info-content">
+            <div class="info-section">
+                <h3>ПРАВИЛА ПОЛЬЗОВАНИЯ</h3>
+                <ul>
+                    <li><strong>Не прерывайте процесс:</strong> Любое прерывание подбора кода аннулирует весь прогресс.</li>
+                    <li><strong>Терпение - ключ:</strong> Каждая цифра кода подбирается в течение ровно 1 минуты.</li>
+                    <li><strong>Следуйте инструкциям:</strong> Все указания системы обязательны к исполнению.</li>
+                    <li><strong>Сохраняйте спокойствие:</strong> Глюки и аномалии являются частью системы, не пытайтесь их исправить.</li>
+                    <li><strong>Не пытайтесь обмануть систему:</strong> Любые попытки вмешательства приведут к сбою.</li>
+                    <li><strong>Время ограничено:</strong> Некоторые процессы имеют временные ограничения.</li>
+                </ul>
+            </div>
+            
+            <div class="info-section">
+                <h3>ОСНОВНЫЕ ЗАДАЧИ</h3>
+                <ul>
+                    <li><strong>Задача 1:</strong> Подобрать 6-значный код доступа к системе.</li>
+                    <li><strong>Задача 2:</strong> Дождаться полной загрузки всех системных модулей.</li>
+                    <li><strong>Задача 3:</strong> Ознакомиться с правилами системы безопасности.</li>
+                    <li><strong>Задача 4:</strong> Получить доступ к консоли управления глюками.</li>
+                    <li><strong>Задача 5:</strong> Следить за аномалиями и руническими кодами.</li>
+                    <li><strong>Задача 6:</strong> Поддерживать стабильность системы.</li>
+                </ul>
+            </div>
+            
+            <div class="info-section">
+                <h3>ТЕХНИЧЕСКИЕ ПРАВИЛА</h3>
+                <ul>
+                    <li>Система работает на основе рунических кодов древней матрицы.</li>
+                    <li>Все процессы контролируются центральным процессором глюков.</li>
+                    <li>Стабильность системы: 87.4% (приемлемый уровень искажений).</li>
+                    <li>Версия системы: GLITCH-OS v2.4.1</li>
+                    <li>Последнее обновление: 20.11.2023</li>
+                    <li>Статус безопасности: УРОВЕНЬ ДОСТУПА - АЛЬФА</li>
+                </ul>
+                <p><strong>ВАЖНО:</strong> Любое нарушение правил может привести к необратимым изменениям в системе и потере доступа.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран входа в учетную запись - ПЕРВЫЙ ЭКРАН -->
+    <div id="account-login-screen">
+        <div class="login-container">
+            <h2 class="login-title">ВХОД В УЧЕТНУЮ ЗАПИСЬ</h2>
+            
+            <div class="code-container">
+                <div class="code-cell" id="cell-1">?</div>
+                <div class="code-cell" id="cell-2">?</div>
+                <div class="code-cell" id="cell-3">?</div>
+                <div class="code-cell" id="cell-4">?</div>
+                <div class="code-cell" id="cell-5">?</div>
+                <div class="code-cell" id="cell-6">?</div>
+            </div>
+            
+            <div class="progress-text" id="progress-text">ГОТОВ К ПОДБОРУ КОДА</div>
+            
+            <div class="error-text" id="error-text">НЕВЕРНЫЙ КОД! ПОВТОРИТЕ ПОПЫТКУ</div>
+            
+            <div class="buttons-container">
+                <button id="guess-btn">ПОДОБРАТЬ</button>
+                <button id="retry-btn">ВЕРНУТЬСЯ</button>
+                <button id="account-enter-btn" class="login-btn">ВОЙТИ</button>
+            </div>
+            
+            <div class="warning-text" id="warning-text">ВНИМАНИЕ: Прерывание процесса аннулирует прогресс!</div>
+        </div>
+    </div>
+
+    <!-- НОВЫЙ ЭКРАН: ВВОД КОДА IT26NH -->
+    <div id="code-input-screen">
+        <div class="code-input-container">
+            <h2 class="code-input-title">ПОДТВЕРЖДЕНИЕ ДОСТУПА</h2>
+            <div class="code-input-subtitle">Введите код, который был подобран системой:</div>
+            
+            <div class="code-input-cells">
+                <input type="text" maxlength="1" class="code-input-cell" id="input-cell-1" data-index="0">
+                <input type="text" maxlength="1" class="code-input-cell" id="input-cell-2" data-index="1">
+                <input type="text" maxlength="1" class="code-input-cell" id="input-cell-3" data-index="2">
+                <input type="text" maxlength="1" class="code-input-cell" id="input-cell-4" data-index="3">
+                <input type="text" maxlength="1" class="code-input-cell" id="input-cell-5" data-index="4">
+                <input type="text" maxlength="1" class="code-input-cell" id="input-cell-6" data-index="5">
+            </div>
+            
+            <div class="input-status" id="input-status">Введите код доступа</div>
+            
+            <div class="input-buttons">
+                <button id="input-submit-btn" class="input-submit-btn">ПОДТВЕРДИТЬ</button>
+                <button id="input-back-btn" class="input-back-btn" style="display: none;">ВЕРНУТЬСЯ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран загрузки компьютера -->
+    <div id="loading-screen">
+        <div class="monitor flicker">
+            <!-- Контейнер для падающих рун - теперь внутри монитора -->
+            <div id="matrix-rain" class="matrix-rain"></div>
+            
+            <!-- Эффект глюка - сдвиг всего экрана -->
+            <div class="glitch-shift"></div>
+            
+            <!-- Горизонтальная полоса глюка -->
+            <div class="glitch-line"></div>
+            
+            <!-- Статический шум -->
+            <div class="static-noise"></div>
+            
+            <!-- Сканлайн внутри монитора -->
+            <div class="monitor-scanline"></div>
+            
+            <div class="screen">
+                <div class="top-content">
+                    <h1 class="glitch" data-text="ИММЕРСИЯ">ИММЕРСИЯ</h1>                    
+                    <div class="loading-bar">
+                        <div class="loading-progress"></div>
+                    </div>
+                    <div class="status-text" id="status">>> ИНИЦИАЛИЗАЦИЯ СИСТЕМЫ...</div>
+                </div>
+                
+                <!-- Контейнер для кнопки -->
+                <div class="button-container">
+                    <!-- Текст "ОЖИДАЙТЕ" - ПОКАЗЫВАЕТСЯ СРАЗУ -->
+                    <div id="waiting-text">ОЖИДАЙТЕ</div>
+                    
+                    <!-- Кнопка ВОЙТИ (появится после загрузки) -->
+                    <button id="enter-button">ВОЙТИ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Рабочий экран -->
+    <div id="desktop-screen">
+        <!-- Окно с правилами -->
+        <div id="rules-window">
+            <div class="rules-header">ПРАВИЛА СИСТЕМЫ</div>
+            <div class="rules-content">
+                <ul class="rules-list">
+                    <li><strong>ГЛЮКИ — ЭТО НОРМА:</strong> Искажения, мерцания и аномалии являются частью системы. Не пытайтесь их исправить.</li>
+                    <li><strong>НЕ ВМЕШИВАЙТЕСЬ В КОД:</strong> Любые попытки изменить системные параметры могут привести к непредсказуемым последствиям.</li>
+                    <li><strong>СЛЕДУЙТЕ УКАЗАНИЯМ:</strong> Система будет направлять вас через консольные команды. Игнорирование указаний запрещено.</li>
+                    <li><strong>СОХРАНЯЙТЕ СПОКОЙСТВИЕ:</strong> При возникновении критических ошибок сохраняйте хладнокровие и следуйте протоколам.</li>
+                    <li><strong>РУНЫ — КЛЮЧ:</strong> Падающие символы несут информацию. Наблюдайте за ними, но не пытайтесь взаимодействовать напрямую.</li>
+                    <li><strong>ВРЕМЯ ОГРАНИЧЕНО:</strong> Некоторые процессы имеют временные ограничения. Не задерживайтесь на одном экране слишком долго.</li>
+                    <li><strong>БЕЗОПАСНОСТЬ ПРЕВЫШЕ ВСЕГО:</strong> При первых признаках перегрузки системы немедленно сообщите в техподдержку.</li>
+                </ul>
+            </div>
+            <button id="remember-button">ЗАПОМНИЛ</button>
+            <div class="rules-footer">Нарушение правил может привести к необратимым изменениям в системе</div>
+        </div>
+        
+        <!-- Консольное окно -->
+        <div class="console-window">
+            <div class="console-header">КОНСОЛЬ СИСТЕМЫ ГЛЮКОВ :: ТЕРМИНАЛ ДОСТУПА</div>
+            <div class="console-content" id="console-content">
+                <!-- Консольное содержимое будет добавлено динамически -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран выбора действий - ПЕРЕРАБОТАННЫЙ -->
+    <div id="action-screen">
+        <div class="action-monitor flicker">
+            <!-- Матричный дождь для экрана действий (темнее) -->
+            <div id="action-matrix-rain" class="action-matrix-rain"></div>
+            
+            <!-- Эффект глюка - сдвиг всего экрана -->
+            <div class="action-glitch-shift"></div>
+            
+            <!-- Горизонтальная полоса глюка -->
+            <div class="action-glitch-line"></div>
+            
+            <!-- Статический шум -->
+            <div class="action-static-noise"></div>
+            
+            <!-- Сканлайн для экрана действий -->
+            <div class="action-monitor-scanline"></div>
+            
+            <div class="action-container">
+                <h2 class="action-title">ДОСТУП РАЗРЕШЕН</h2>
+                <div class="action-subtitle">Какие дальнейшие действия?</div>
+                
+                <div class="action-buttons">
+                    <button id="delete-btn" class="action-btn delete-btn">
+                        <span class="btn-icon"></span>
+                        <span class="btn-text">УДАЛИТЬ</span>
+                        <span class="btn-description">Полное удаление всех данных</span>
+                    </button>
+                    
+                    <div class="action-divider">
+                        <div class="divider-line"></div>
+                        <div class="divider-text">или</div>
+                        <div class="divider-line"></div>
+                    </div>
+                    
+                    <button id="refresh-btn" class="action-btn refresh-btn">
+                        <span class="btn-icon"></span>
+                        <span class="btn-text">ПЕРЕЗАПУСК</span>
+                        <span class="btn-description">Перезапуск системы</span>
+                    </button>
+                </div>
+                
+                <div class="action-status" id="action-status"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран конца -->
+    <div id="end-screen">
+        <h1 class="glitch" data-text="ДОСТУП ЗАКРЫТ" style="color: #ff3333; font-size: 64px; margin-bottom: 50px;">ДОСТУП ЗАКРЫТ</h1>
+        <div style="color: #8a2be2; font-size: 24px; text-align: center; max-width: 600px; line-height: 1.6;">
+            СИСТЕМНАЯ ОШИБКА<br>
+            Все попытки исчерпаны<br>
+            Доступ к системе заблокирован<br><br>
+            <span style="font-size: 18px; color: #00ffff;">
+                Система безопасности активирована
+            </span>
+        </div>
+        <button id="return-btn" style="margin-top: 50px; padding: 15px 40px; font-size: 20px; background-color: #111; color: #ff3333; border: 3px solid #ff3333; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: all 0.3s;">
+            ВЕРНУТЬСЯ
+        </button>
+    </div>
+
+    <!-- Экран удаления системы -->
+    <div id="delete-screen" class="process-screen">
+        <div class="process-monitor flicker">
+            <!-- Эффект глюка -->
+            <div class="process-glitch-shift delete"></div>
+            
+            <!-- Статический шум -->
+            <div class="process-static-noise"></div>
+            
+            <div class="process-container delete">
+                <h2 class="process-title delete">УДАЛЕНИЕ СИСТЕМЫ</h2>
+                
+                <div class="process-loading-bar delete">
+                    <div class="process-loading-progress delete" id="delete-progress"></div>
+                </div>
+                
+                <div class="process-terminal delete" id="delete-terminal">
+                    <!-- Терминал с процессами удаления будет заполнен JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран перезапуска системы -->
+    <div id="restart-screen" class="process-screen">
+        <div class="process-monitor flicker">
+            <!-- Эффект глюка -->
+            <div class="process-glitch-shift restart"></div>
+            
+            <!-- Статический шум -->
+            <div class="process-static-noise"></div>
+            
+            <div class="process-container restart">
+                <h2 class="process-title restart">ПЕРЕЗАПУСК СИСТЕМЫ ИММЕРСИЯ</h2>
+                
+                <div class="process-loading-bar restart">
+                    <div class="process-loading-progress restart" id="restart-progress"></div>
+                </div>
+                
+                <div class="process-terminal restart" id="restart-terminal">
+                    <!-- Терминал с процессами перезапуска будет заполнен JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Элементы DOM
+        const loadingScreen = document.getElementById('loading-screen');
+        const waitingText = document.getElementById('waiting-text');
+        const enterButton = document.getElementById('enter-button');
+        const accountLoginScreen = document.getElementById('account-login-screen');
+        const desktopScreen = document.getElementById('desktop-screen');
+        const rulesWindow = document.getElementById('rules-window');
+        const rememberButton = document.getElementById('remember-button');
+        const consoleWindow = document.querySelector('.console-window');
+        const consoleContent = document.getElementById('console-content');
+        const statusText = document.getElementById('status');
+        const matrixRain = document.getElementById('matrix-rain');
+        const monitor = document.querySelector('.monitor');
+        const endScreen = document.getElementById('end-screen');
+        const returnBtn = document.getElementById('return-btn');
+        
+        // Новый экран ввода кода
+        const codeInputScreen = document.getElementById('code-input-screen');
+        const inputCells = [
+            document.getElementById('input-cell-1'),
+            document.getElementById('input-cell-2'),
+            document.getElementById('input-cell-3'),
+            document.getElementById('input-cell-4'),
+            document.getElementById('input-cell-5'),
+            document.getElementById('input-cell-6')
+        ];
+        const inputStatus = document.getElementById('input-status');
+        const inputSubmitBtn = document.getElementById('input-submit-btn');
+        const inputBackBtn = document.getElementById('input-back-btn');
+        
+        // Элементы для входа в учетную запись
+        const guessBtn = document.getElementById('guess-btn');
+        const accountEnterBtn = document.getElementById('account-enter-btn');
+        const retryBtn = document.getElementById('retry-btn');
+        const progressText = document.getElementById('progress-text');
+        const errorText = document.getElementById('error-text');
+        const warningText = document.getElementById('warning-text');
+        const codeCells = [
+            document.getElementById('cell-1'),
+            document.getElementById('cell-2'),
+            document.getElementById('cell-3'),
+            document.getElementById('cell-4'),
+            document.getElementById('cell-5'),
+            document.getElementById('cell-6')
+        ];
+        
+        // Элементы для окна информации
+        const infoButton = document.getElementById('info-btn');
+        const infoWindow = document.getElementById('info-window');
+        const closeInfoBtn = document.getElementById('close-info-btn');
+        
+        // Элементы для экрана действий
+        const actionScreen = document.getElementById('action-screen');
+        const deleteBtn = document.getElementById('delete-btn');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const actionStatus = document.getElementById('action-status');
+        
+        // Новые элементы для экранов процесса
+        const deleteScreen = document.getElementById('delete-screen');
+        const restartScreen = document.getElementById('restart-screen');
+        const deleteTerminal = document.getElementById('delete-terminal');
+        const restartTerminal = document.getElementById('restart-terminal');
+        const deleteProgress = document.getElementById('delete-progress');
+        const restartProgress = document.getElementById('restart-progress');
+        
+        // Руны для матричного дождя
+        const runes = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛟᛞ";
+        const hexChars = "0123456789ABCDEF";
+        const allChars = runes + hexChars + "!@#$%^&*()";
+        
+        // Правильный код
+        const correctCode = "IT26NH";
+        const codeChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        
+        // Состояния загрузки
+        const loadingStates = [
+            ">> ИНИЦИАЛИЗАЦИЯ СИСТЕМЫ...",
+            ">> ПРОВЕРКА ОПЕРАТИВНОЙ ПАМЯТИ...",
+            ">> ЗАГРУЗКА ГЛЮК-МОДУЛЕЙ...",
+            ">> АКТИВАЦИЯ РУНИЧЕСКИХ КОДОВ...",
+            ">> КАЛИБРОВКА МАТРИЦЫ...",
+            ">> ПОДКЛЮЧЕНИЕ К СЕТИ...",
+            ">> ПОДГОТОВКА К ЗАПУСКУ..."
+        ];
+        
+        // Текст для интерактивной консоли с ВСЕМИ словами
+        const consoleTextsInteractive = [
+            {
+                text: "Изначально существовала лишь абсолютная 'Пустота' — без времени, формы и мысли. Из этой пустоты, вопреки всякой логике, самозародился Кенома — не сознание, а слепая, всепоглощающая Воля к Существованию, первичный 'Хаос'. Ощутив невыносимость одиночества, он вырвал из собственной сущности часть своей Плоти и вылепил из неё Ананке — пассивное Начало, вечное Зеркало, саму 'Судьбу', обречённую лишь наблюдать.",
+                words: ['Пустота', 'Хаос', 'Судьбу']
+            },
+            {
+                text: "Им было нечего делать в пустоте, и потому у них родился первый ребёнок — Альдран. С его первым криком в Ничто хлынули воды Первозданного Океана, и в мире появился ритм, течение, первый 'Порядок'. Увидев, что творение сына обретает самостоятельную жизнь, Кенома, объятый страхом утраты контроля, в бессильной ярости попытался 'Поглотить' Альдрана, чтобы вернуть стихию в лоно своей воли.",
+                words: ['Порядок', 'Поглотить']
+            },
+            {
+                text: "Второй родилась Теллура. Её рождение ознаменовалось появлением твёрдой земли — основы, материнского лона для всего живого. Мир стал сложнее, обрёл опору. И Кенома, видя, как его дети творят реальность помимо него, с ещё большим ужасом стремился 'Поглотить' и дочь. С появлением моря и суши в мироздании зародился цикл: дыхание, рост, течение соков. Для завершения цикла был рождён третий — Тенар. Узрев теперь уже совершенный, саморегулирующийся мир, Кенома впал в окончательную ярость и ринулся 'Поглотить' последнего сына, но совершил роковую ошибку.",
+                words: ['Поглотить', 'Поглотить']
+            },
+            {
+                text: "Избегнув гибели, Тенар, холодный и безэмоциональный, объединился с возрождёнными братом и сестрой. Триединым решением они свершили суд. Поняв, что их отец есть слепой 'Хаос', они создали для него особую, безысходную 'Темницу' — 'Чрево' (тут отдельные слова, не одно). Чтобы навеки запереть 'Врата' в эту 'Темницу', требовалась нерушимая 'Печать'. Их взор пал на мать. Ананке, которая лишь наблюдала, как 'Поглощают' её детей. Её приговорили стать вечным стражем, живым замком. Её сущность, саму ткань 'Судьбы', вытянули и вплели в 'Врата', чтобы 'Запечатать Чрево' навеки. Так началось её вечное 'Заточение'. Так установился Новый 'Порядок'. Альдран стал богом Морей и неумолимого 'Порядка', Теллура — богиней Земли и всей Жизни, Тенар — богом Смерти и конечного Суда. Но 'Печать', будучи частью живой, страдающей богини, требовала подпитки. Альдран предложил жестокое, но безупречное решение — циклическую 'Великую Жатву'. Раз в пять столетий равновесие намеренно нарушалось, вызывая катаклизм: либо всепоглощающий 'Потоп', либо иссушающая 'Засуха'. Миллионы душ, ставшие 'Жертвой' стихии, отправлялись к Тенару. Он превращал их в энергию для подпитки 'Печати', укрепляя 'Заточение' отца. Так мир, рождённый из акта пожирания, был обречён вечно кормить свою 'Темницу', а 'Великая Жатва' стала кровавой ценой Порядка и спасения от всеобщего 'Хаоса'.",
+                words: ['Хаос', 'Темницу', 'Чрево', 'Врата', 'Темницу', 'Печать', 'Поглощают', 'Судьбы', 'Врата', 'Запечатать Чрево', 'Заточение', 'Порядок', 'Порядка', 'Печать', 'Великую Жатву', 'Потоп', 'Засуха', 'Жертвой', 'Печати', 'Заточение', 'Темницу', 'Великая Жатва', 'Хаоса']
+            }
+        ];
+        
+        // Процессы для удаления системы
+        const deleteProcesses = [
+            ">> Инициализация протокола удаления...",
+            ">> Проверка прав доступа... [УСПЕШНО]",
+            ">> Резервное копирование критических данных... [ВЫПОЛНЕНО]",
+            ">> Отключение системных модулей...",
+            "   - Модуль глюков: ОТКЛЮЧЕН",
+            "   - Модуль матрицы: ОТКЛЮЧЕН",
+            "   - Модуль рунических кодов: ОТКЛЮЧЕН",
+            ">> Очистка кэш-памяти... [ЗАВЕРШЕНО]",
+            ">> Стирание системных файлов...",
+            "   - Удаление конфигураций... [95%]",
+            "   - Очистка реестра... [100%]",
+            ">> Форматирование системных разделов...",
+            "   - Раздел A: ФОРМАТИРОВАНИЕ...",
+            "   - Раздел B: ФОРМАТИРОВАНИЕ...",
+            "   - Раздел C: ФОРМАТИРОВАНИЕ...",
+            ">> Удаление ядра системы...",
+            ">> Очистка остаточных данных...",
+            ">> Финализация процесса удаления..."
+        ];
+        
+        // Процессы для перезапуска системы
+        const restartProcesses = [
+            ">> Инициализация протокола перезапуска...",
+            ">> Проверка системной целостности... [УСПЕШНО]",
+            ">> Сохранение текущих сессий... [ВЫПОЛНЕНО]",
+            ">> Остановка работающих процессов...",
+            "   - Процесс A: ОСТАНОВЛЕН",
+            "   - Процесс B: ОСТАНОВЛЕН",
+            "   - Процесс C: ОСТАНОВЛЕН",
+            ">> Выгрузка системных модулей из памяти...",
+            ">> Очистка временных файлов... [ЗАВЕРШЕНО]",
+            ">> Перезагрузка системного ядра...",
+            "   - Этап 1: Деинициализация... [100%]",
+            "   - Этап 2: Перезагрузка... [75%]",
+            "   - Этап 3: Реинициализация... [50%]",
+            ">> Загрузка обновленных модулей...",
+            "   - Модуль безопасности: ЗАГРУЖЕН",
+            "   - Модуль глюков: ЗАГРУЖЕН",
+            "   - Модуль матрицы: ЗАГРУЖЕН",
+            ">> Восстановление пользовательских сессий...",
+            ">> Калибровка системных параметров...",
+            ">> Финализация процесса перезапуска..."
+        ];
+        
+        // Инициализация
+        let currentState = 0;
+        let runeInterval;
+        let isBooted = false;
+        let activeRunes = [];
+        
+        // Переменные для системы подбора кода
+        let isGuessing = false;
+        let timer = null;
+        let animationInterval = null;
+        let lockedCells = 0;
+        let currentGuessingCell = 0;
+        let enteredCode = ["?", "?", "?", "?", "?", "?"];
+        
+        // Переменные для интерактивной консоли
+        let remainingAttempts = 3;
+        let interactiveInputFields = [];
+        let correctAnswers = [];
+        let checkWordsBtn = null;
+        let resetWordsBtn = null;
+        let correctInputs = []; // Храним правильные поля
+        let isCheckingInProgress = false;
+        
+        // Создание падающих рун
+        function createRune() {
+            const rune = document.createElement('div');
+            rune.className = 'rune';
+            rune.textContent = allChars[Math.floor(Math.random() * allChars.length)];
+            
+            const leftPos = Math.random() * 100;
+            rune.style.left = leftPos + 'vw';
+            rune.style.top = '-50px';
+            
+            const sizes = [18, 20, 22, 24, 26];
+            rune.style.fontSize = sizes[Math.floor(Math.random() * sizes.length)] + 'px';
+            
+            const opacities = [0.6, 0.7, 0.8, 0.9];
+            rune.style.opacity = opacities[Math.floor(Math.random() * opacities.length)];
+            
+            const purples = [
+                '#8a2be2', '#9370db', '#9400d3', '#9932cc', '#ba55d3',
+                '#dda0dd', '#ee82ee', '#da70d6', '#c71585', '#db7093'
+            ];
+            rune.style.color = purples[Math.floor(Math.random() * purples.length)];
+            
+            rune.style.textShadow = `0 0 10px ${rune.style.color}`;
+            
+            const duration = Math.random() * 3 + 2;
+            rune.style.animationDuration = duration + 's';
+            
+            matrixRain.appendChild(rune);
+            activeRunes.push(rune);
+            
+            setTimeout(() => {
+                if (rune.parentNode === matrixRain) {
+                    matrixRain.removeChild(rune);
+                    const index = activeRunes.indexOf(rune);
+                    if (index > -1) {
+                        activeRunes.splice(index, 1);
+                    }
+                }
+            }, duration * 1000);
+        }
+        
+        // Создание множества рун
+        function startMatrixRain() {
+            if (runeInterval) clearInterval(runeInterval);
+            
+            activeRunes.forEach(rune => {
+                if (rune.parentNode === matrixRain) {
+                    matrixRain.removeChild(rune);
+                }
+            });
+            activeRunes = [];
+            
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => createRune(), i * 100);
+            }
+            
+            runeInterval = setInterval(createRune, 150);
+        }
+        
+        // Остановка дождя рун
+        function stopMatrixRain() {
+            if (runeInterval) {
+                clearInterval(runeInterval);
+                runeInterval = null;
+            }
+            
+            activeRunes.forEach(rune => {
+                if (rune.parentNode === matrixRain) {
+                    matrixRain.removeChild(rune);
+                }
+            });
+            activeRunes = [];
+        }
+        
+        // Анимация загрузки
+        function simulateLoading() {
+            if (currentState < loadingStates.length) {
+                statusText.textContent = loadingStates[currentState];
+                currentState++;
+                
+                const delay = Math.random() * 800 + 400;
+                
+                monitor.classList.add('flicker');
+                
+                const glitchShift = document.querySelector('.glitch-shift');
+                if (Math.random() > 0.5) {
+                    glitchShift.style.transform = `translateX(${Math.random() * 10 - 5}px)`;
+                }
+                
+                setTimeout(() => {
+                    monitor.classList.remove('flicker');
+                    glitchShift.style.transform = 'translateX(0)';
+                    
+                    if (currentState < loadingStates.length) {
+                        simulateLoading();
+                    } else {
+                        statusText.textContent = ">> СИСТЕМА ГОТОВА";
+                        isBooted = true;
+                        
+                        waitingText.style.display = 'none';
+                        
+                        setTimeout(() => {
+                            enterButton.style.display = 'block';
+                            
+                            setTimeout(() => {
+                                enterButton.style.opacity = '1';
+                                
+                                const buttonGlow = setInterval(() => {
+                                    if (Math.random() > 0.7 && enterButton.style.display === 'block') {
+                                        enterButton.style.boxShadow = '0 0 40px #00ff00';
+                                        setTimeout(() => {
+                                            enterButton.style.boxShadow = '0 0 20px rgba(0, 255, 0, 0.5)';
+                                        }, 100);
+                                    }
+                                }, 500);
+                            }, 100);
+                        }, 1000);
+                    }
+                }, delay);
+            }
+        }
+        
+        // Функция для создания интерактивного текста с полями ввода
+        function createInteractiveText(textData) {
+            let fullText = textData.text;
+            const words = textData.words;
+            correctAnswers = [...words];
+            
+            // Заменяем слова в кавычках на индексы
+            words.forEach((word, index) => {
+                const placeholder = `[${index}]`;
+                fullText = fullText.replace(`'${word}'`, placeholder);
+            });
+            
+            // Разбиваем текст на части
+            const parts = fullText.split(/\[(\d+)\]/);
+            let result = '';
+            
+            parts.forEach((part, index) => {
+                if (index % 2 === 0) {
+                    // Обычный текст
+                    result += `<span>${part}</span>`;
+                } else {
+                    // Поле для ввода слова
+                    const wordIndex = parseInt(part);
+                    result += `<input type="text" class="word-input" data-index="${wordIndex}" data-correct="${correctAnswers[wordIndex]}" placeholder="Введите слово">`;
+                }
+            });
+            
+            return result;
+        }
+        
+        // Функция для инициализации интерактивной консоли
+        function initInteractiveConsole() {
+            // Очищаем контент консоли
+            consoleContent.innerHTML = '';
+            
+            // Сбрасываем правильные поля
+            correctInputs = [];
+            isCheckingInProgress = false;
+            
+            // Добавляем счетчик попыток
+            const attemptsCounter = document.createElement('div');
+            attemptsCounter.className = 'attempts-counter';
+            attemptsCounter.innerHTML = `Попытки: <span id="remaining-attempts">${remainingAttempts}</span>`;
+            consoleContent.appendChild(attemptsCounter);
+            
+            // Добавляем консольные строки с интерактивным текстом
+            consoleTextsInteractive.forEach((textData, index) => {
+                const line = document.createElement('div');
+                line.className = 'console-line interactive';
+                line.id = `interactive-line-${index + 1}`;
+                line.style.opacity = '1';
+                line.style.height = 'auto';
+                line.innerHTML = createInteractiveText(textData);
+                consoleContent.appendChild(line);
+            });
+            
+            // Добавляем кнопку проверки
+            checkWordsBtn = document.createElement('button');
+            checkWordsBtn.id = 'check-words-btn';
+            checkWordsBtn.className = 'console-btn';
+            checkWordsBtn.textContent = 'ПРОВЕРКА';
+            consoleContent.appendChild(checkWordsBtn);
+            
+            // Добавляем кнопку "Заново"
+            resetWordsBtn = document.createElement('button');
+            resetWordsBtn.id = 'reset-words-btn';
+            resetWordsBtn.className = 'console-btn';
+            resetWordsBtn.textContent = 'ЗАНОВО';
+            resetWordsBtn.style.display = 'none';
+            consoleContent.appendChild(resetWordsBtn);
+            
+            // Собираем все поля ввода
+            interactiveInputFields = document.querySelectorAll('.word-input');
+            
+            // Добавляем обработчики событий для полей ввода
+            interactiveInputFields.forEach((input, index) => {
+                input.addEventListener('focus', function() {
+                    this.style.backgroundColor = 'rgba(0, 255, 0, 0.1)';
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.style.backgroundColor = '';
+                });
+                
+                input.addEventListener('input', function() {
+                    this.classList.remove('correct', 'incorrect');
+                });
+                
+                // Автоматический переход к следующему полю при заполнении
+                input.addEventListener('input', function() {
+                    if (this.value.length >= this.dataset.correct.length && index < interactiveInputFields.length - 1) {
+                        interactiveInputFields[index + 1].focus();
+                    }
+                });
+                
+                // Обработка клавиши Enter для проверки
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        checkAllWords();
+                    }
+                });
+            });
+            
+            // Фокус на первое поле
+            setTimeout(() => {
+                if (interactiveInputFields.length > 0) {
+                    interactiveInputFields[0].focus();
+                }
+            }, 500);
+            
+            // Обработчик для кнопки проверки
+            checkWordsBtn.addEventListener('click', checkAllWords);
+            
+            // Обработчик для кнопки "Заново"
+            resetWordsBtn.addEventListener('click', resetAllWords);
+        }
+        
+        // Функция проверки всех слов
+        function checkAllWords() {
+            if (isCheckingInProgress) return;
+            isCheckingInProgress = true;
+            
+            let allCorrect = true;
+            let incorrectCount = 0;
+            
+            // Проверяем каждое поле
+            interactiveInputFields.forEach((input, index) => {
+                const userAnswer = input.value.trim();
+                const correctAnswer = input.dataset.correct;
+                
+                // Проверяем правильность ответа
+                if (userAnswer.toLowerCase() === correctAnswer.toLowerCase()) {
+                    // Правильный ответ
+                    input.classList.remove('incorrect');
+                    input.classList.add('correct');
+                    input.style.borderColor = '#00ff00';
+                    input.style.color = '#00ff00';
+                    input.disabled = true; // Блокируем правильные поля
+                    
+                    // Сохраняем правильный ввод
+                    if (!correctInputs.includes(input)) {
+                        correctInputs.push(input);
+                    }
+                } else {
+                    // Неправильный ответ
+                    input.classList.remove('correct');
+                    input.classList.add('incorrect');
+                    input.style.borderColor = '#ff3333';
+                    input.style.color = '#ff3333';
+                    input.disabled = false; // Оставляем возможность редактировать
+                    allCorrect = false;
+                    incorrectCount++;
+                }
+            });
+            
+            if (allCorrect) {
+                // Все слова введены правильно
+                showSuccessMessage();
+                if (checkWordsBtn) {
+                    checkWordsBtn.disabled = true;
+                }
+                if (resetWordsBtn) {
+                    resetWordsBtn.style.display = 'none';
+                }
+            } else {
+                // Есть ошибки
+                remainingAttempts--;
+                
+                // Проверяем, не достигли ли нуля попыток
+                if (remainingAttempts <= 0) {
+                    remainingAttempts = 0;
+                    document.getElementById('remaining-attempts').textContent = remainingAttempts;
+                    
+                    // Блокируем все поля и кнопки
+                    interactiveInputFields.forEach(input => {
+                        input.disabled = true;
+                    });
+                    checkWordsBtn.disabled = true;
+                    resetWordsBtn.disabled = true;
+                    
+                    // Показываем экран конца через 1 секунду
+                    setTimeout(() => {
+                        showEndScreen();
+                    }, 1000);
+                } else {
+                    document.getElementById('remaining-attempts').textContent = remainingAttempts;
+                    
+                    // Блокируем кнопку проверки временно
+                    if (checkWordsBtn) {
+                        checkWordsBtn.disabled = true;
+                    }
+                    
+                    // Показываем кнопку "Заново"
+                    if (resetWordsBtn) {
+                        resetWordsBtn.style.display = 'block';
+                    }
+                    
+                    // Показываем сообщение об ошибке
+                    showErrorMessage(incorrectCount);
+                }
+            }
+            
+            isCheckingInProgress = false;
+        }
+        
+        // Функция сброса всех полей ввода
+        function resetAllWords() {
+            // Сбрасываем только неправильные поля
+            interactiveInputFields.forEach(input => {
+                // Если поле не было правильным, очищаем его
+                if (!correctInputs.includes(input)) {
+                    input.value = '';
+                    input.classList.remove('incorrect');
+                    input.style.borderColor = '';
+                    input.style.color = '';
+                    input.disabled = false;
+                }
+            });
+            
+            // Скрываем кнопку "Заново"
+            if (resetWordsBtn) {
+                resetWordsBtn.style.display = 'none';
+            }
+            
+            // Разблокируем кнопку проверки
+            if (checkWordsBtn) {
+                checkWordsBtn.disabled = false;
+            }
+            
+            // Фокус на первое незаблокированное поле
+            for (let i = 0; i < interactiveInputFields.length; i++) {
+                if (!interactiveInputFields[i].disabled) {
+                    interactiveInputFields[i].focus();
+                    break;
+                }
+            }
+        }
+        
+        // Функция показа сообщения об ошибке
+        function showErrorMessage(incorrectCount) {
+            const statusDiv = document.createElement('div');
+            statusDiv.className = 'console-status error';
+            statusDiv.textContent = `Ошибка! Неправильных слов: ${incorrectCount}. Осталось попыток: ${remainingAttempts}`;
+            statusDiv.style.animation = 'errorPulse 1s infinite alternate';
+            
+            // Удаляем предыдущее сообщение
+            const oldStatus = document.querySelector('.console-status');
+            if (oldStatus) oldStatus.remove();
+            
+            // Добавляем новое сообщение перед кнопкой
+            const checkBtn = document.querySelector('#check-words-btn');
+            checkBtn.parentNode.insertBefore(statusDiv, checkBtn);
+            
+            // Автоматически удаляем сообщение через 3 секунды
+            setTimeout(() => {
+                if (statusDiv.parentNode) {
+                    statusDiv.remove();
+                }
+                // Разблокируем кнопку проверки, если остались попытки
+                if (remainingAttempts > 0 && checkWordsBtn) {
+                    checkWordsBtn.disabled = false;
+                }
+            }, 3000);
+        }
+        
+        // Функция показа сообщения об успехе
+        function showSuccessMessage() {
+            const statusDiv = document.createElement('div');
+            statusDiv.className = 'console-status success';
+            statusDiv.textContent = 'Все слова верны! Доступ разрешен.';
+            statusDiv.style.animation = 'successPulse 1s infinite alternate';
+            
+            // Удаляем предыдущее сообщение
+            const oldStatus = document.querySelector('.console-status');
+            if (oldStatus) oldStatus.remove();
+            
+            const checkBtn = document.querySelector('#check-words-btn');
+            checkBtn.parentNode.insertBefore(statusDiv, checkBtn);
+            
+            // Отключаем кнопку проверки
+            if (checkWordsBtn) {
+                checkWordsBtn.disabled = true;
+                checkWordsBtn.style.opacity = '0.5';
+            }
+            
+            // Скрываем кнопку "Заново"
+            if (resetWordsBtn) {
+                resetWordsBtn.style.display = 'none';
+            }
+            
+            // Через 2 секунды показываем экран выбора действий
+            setTimeout(() => {
+                // Скрываем консоль
+                consoleWindow.style.display = 'none';
+                
+                // Скрываем кнопку info
+                infoButton.style.display = 'none';
+                
+                // Показываем экран действий
+                actionScreen.style.display = 'flex';
+                
+                // Запускаем эффекты для экрана действий
+                startActionEffects();
+            }, 2000);
+        }
+        
+        // Функция показа экрана конца
+        function showEndScreen() {
+            // Скрываем консоль
+            consoleWindow.style.display = 'none';
+            
+            // Скрываем кнопку info
+            infoButton.style.display = 'none';
+            
+            // Показываем экран конца
+            endScreen.style.display = 'flex';
+            
+            // Добавляем матричный дождь для экрана конца
+            const endMatrixRain = document.createElement('div');
+            endMatrixRain.className = 'matrix-rain';
+            endMatrixRain.style.zIndex = '0';
+            endScreen.appendChild(endMatrixRain);
+            
+            // Запускаем дождь красных рун
+            const endRuneInterval = setInterval(() => {
+                const rune = document.createElement('div');
+                rune.className = 'rune';
+                rune.textContent = allChars[Math.floor(Math.random() * allChars.length)];
+                rune.style.left = Math.random() * 100 + 'vw';
+                rune.style.top = '-50px';
+                rune.style.fontSize = (Math.random() * 8 + 18) + 'px';
+                rune.style.opacity = Math.random() * 0.5 + 0.4;
+                rune.style.color = '#ff3333';
+                rune.style.textShadow = '0 0 10px #ff3333';
+                rune.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+                endMatrixRain.appendChild(rune);
+                
+                setTimeout(() => {
+                    if (rune.parentNode === endMatrixRain) {
+                        endMatrixRain.removeChild(rune);
+                    }
+                }, 3500);
+            }, 200);
+            
+            endScreen.runeInterval = endRuneInterval;
+        }
+        
+        // Функция для эффектов на экране действий
+        function startActionEffects() {
+            const actionMatrixRain = document.getElementById('action-matrix-rain');
+            
+            // Очищаем предыдущие руны
+            actionMatrixRain.innerHTML = '';
+            
+            // Запускаем дождь рун (темный)
+            const actionRuneInterval = setInterval(() => {
+                const rune = document.createElement('div');
+                rune.className = 'action-rune';
+                rune.textContent = allChars[Math.floor(Math.random() * allChars.length)];
+                rune.style.left = Math.random() * 100 + 'vw';
+                rune.style.top = '-50px';
+                rune.style.fontSize = (Math.random() * 6 + 14) + 'px';
+                rune.style.opacity = Math.random() * 0.2 + 0.1;
+                rune.style.color = '#00ff00';
+                rune.style.textShadow = '0 0 5px #00ff00';
+                rune.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                actionMatrixRain.appendChild(rune);
+                
+                setTimeout(() => {
+                    if (rune.parentNode === actionMatrixRain) {
+                        actionMatrixRain.removeChild(rune);
+                    }
+                }, 4000);
+            }, 200);
+            
+            // Сохраняем интервал для очистки
+            actionScreen.actionRuneInterval = actionRuneInterval;
+        }
+        
+        // Функция проверки кода
+        function checkCode() {
+            let currentCode = "";
+            for (let i = 0; i < 6; i++) {
+                currentCode += codeCells[i].textContent;
+            }
+            return currentCode === correctCode;
+        }
+        
+        // Функция для показа ошибки
+        function showError() {
+            errorText.style.display = 'block';
+            
+            codeCells.forEach(cell => {
+                cell.classList.remove('locked');
+                cell.classList.add('error');
+            });
+            
+            accountEnterBtn.style.display = 'none';
+            retryBtn.style.display = 'block';
+            guessBtn.style.display = 'none';
+            
+            progressText.textContent = "ДОСТУП ЗАПРЕЩЕН";
+            progressText.style.color = "#ff3333";
+            
+            warningText.style.display = 'none';
+        }
+        
+        // Функция для скрытия ошибки
+        function hideError() {
+            errorText.style.display = 'none';
+            
+            codeCells.forEach(cell => {
+                cell.classList.remove('error');
+            });
+            
+            retryBtn.style.display = 'none';
+            guessBtn.style.display = 'block';
+            
+            progressText.textContent = "ГОТОВ К ПОДБОРУ КОДА";
+            progressText.style.color = "#8a2be2";
+            
+            warningText.style.display = 'block';
+        }
+        
+        // Система подбора кода
+        function startCodeGuessing() {
+            if (isGuessing) {
+                resetAllCode();
+                progressText.textContent = "ПРОЦЕСС ПРЕРВАН! НАЧИНАЕМ ЗАНОВО...";
+                progressText.style.color = "#ff3333";
+                
+                setTimeout(() => {
+                    progressText.textContent = "ГОТОВ К ПОДБОРУ КОДА";
+                    progressText.style.color = "#8a2be2";
+                }, 2000);
+                return;
+            }
+            
+            if (lockedCells >= 6) {
+                return;
+            }
+            
+            isGuessing = true;
+            guessBtn.textContent = "ОСТАНОВИТЬ";
+            progressText.textContent = "ПОДБИРАЕМ КОД... 1 МИНУТА";
+            progressText.style.color = "#ff9900";
+            
+            currentGuessingCell = lockedCells;
+            
+            for (let i = lockedCells; i < 6; i++) {
+                codeCells[i].classList.add('animating');
+            }
+            
+            animationInterval = setInterval(() => {
+                for (let i = lockedCells; i < 6; i++) {
+                    codeCells[i].textContent = codeChars[Math.floor(Math.random() * codeChars.length)];
+                }
+            }, 100);
+            
+            timer = setTimeout(() => {
+                finishCodeCell();
+            }, 60); // 1 минута = 60000 миллисекунд
+        }
+        
+        function finishCodeCell() {
+            if (!isGuessing) return;
+            
+            clearInterval(animationInterval);
+            
+            codeCells[currentGuessingCell].classList.remove('animating');
+            codeCells[currentGuessingCell].classList.remove('active');
+            codeCells[currentGuessingCell].classList.add('locked');
+            
+            // Фиксируем символ из правильного кода
+            const finalChar = correctCode[currentGuessingCell];
+            codeCells[currentGuessingCell].textContent = finalChar;
+            enteredCode[currentGuessingCell] = finalChar;
+            
+            lockedCells++;
+            
+            isGuessing = false;
+            guessBtn.textContent = "ПОДОБРАТЬ";
+            
+            if (lockedCells < 6) {
+                progressText.textContent = `ЯЧЕЙКА ${lockedCells} ИЗ 6 ЗАФИКСИРОВАНА. ПРОДОЛЖАЕМ...`;
+                progressText.style.color = "#00ff00";
+                
+                setTimeout(() => {
+                    progressText.textContent = "ГОТОВ К ПОДБОРУ СЛЕДУЮЩЕЙ ЦИФРЫ";
+                    progressText.style.color = "#8a2be2";
+                }, 2000);
+            } else {
+                progressText.textContent = "КОД ПОДОБРАН! ДОСТУП РАЗРЕШЕН";
+                progressText.style.color = "#00ff00";
+                
+                accountEnterBtn.style.display = 'block';
+                accountEnterBtn.style.animation = 'simpleAppear 0.8s ease-out forwards';
+                
+                warningText.style.display = 'none';
+            }
+        }
+        
+        function resetAllCode() {
+            lockedCells = 0;
+            currentGuessingCell = 0;
+            enteredCode = ["?", "?", "?", "?", "?", "?"];
+            
+            clearTimeout(timer);
+            clearInterval(animationInterval);
+            
+            isGuessing = false;
+            guessBtn.textContent = "ПОДОБРАТЬ";
+            
+            codeCells.forEach(cell => {
+                cell.textContent = "?";
+                cell.classList.remove('animating');
+                cell.classList.remove('active');
+                cell.classList.remove('locked');
+                cell.classList.remove('error');
+            });
+            
+            accountEnterBtn.style.display = 'none';
+            retryBtn.style.display = 'none';
+            errorText.style.display = 'none';
+            
+            progressText.textContent = "ГОТОВ К ПОДБОРУ КОДА";
+            progressText.style.color = "#8a2be2";
+            
+            warningText.style.display = 'block';
+        }
+        
+        // Функция для показа кнопки Info
+        function showInfoButton() {
+            infoButton.style.display = 'flex';
+        }
+        
+        // Показать/скрыть окно информации
+        function showInfoWindow() {
+            infoWindow.style.display = 'flex';
+        }
+        
+        function hideInfoWindow() {
+            infoWindow.style.display = 'none';
+        }
+        
+        // Показ окна с правилами
+        function showRules() {
+            rulesWindow.style.display = 'flex';
+            
+            const rulesGlitch = setInterval(() => {
+                if (Math.random() > 0.9) {
+                    rulesWindow.style.transform = `translate(-50%, -50%) rotate(${Math.random() * 2 - 1}deg)`;
+                    setTimeout(() => {
+                        rulesWindow.style.transform = 'translate(-50%, -50%) rotate(0deg)';
+                    }, 100);
+                }
+            }, 300);
+            
+            rulesWindow.rulesGlitchInterval = rulesGlitch;
+        }
+        
+        // Скрытие окна с правилами и показ консоли
+        function hideRulesAndShowConsole() {
+            rulesWindow.style.animation = 'none';
+            rulesWindow.style.transform = 'translate(-50%, -50%) scale(0.8)';
+            rulesWindow.style.opacity = '0';
+            
+            if (rulesWindow.rulesGlitchInterval) {
+                clearInterval(rulesWindow.rulesGlitchInterval);
+            }
+            
+            setTimeout(() => {
+                rulesWindow.style.display = 'none';
+                
+                consoleWindow.style.display = 'block';
+                
+                // Инициализируем интерактивную консоль
+                setTimeout(() => {
+                    initInteractiveConsole();
+                    showInfoButton();
+                }, 500);
+                
+                const consoleGlitch = setInterval(() => {
+                    if (Math.random() > 0.8) {
+                        consoleWindow.style.transform = `translateX(${Math.random() * 8 - 4}px)`;
+                        setTimeout(() => {
+                            consoleWindow.style.transform = 'translateX(0)';
+                        }, 100);
+                    }
+                }, 1500);
+            }, 300);
+        }
+        
+        // Функции для нового экрана ввода кода
+        function showCodeInputScreen() {
+            codeInputScreen.style.display = 'flex';
+            
+            // Сброс всех ячеек
+            inputCells.forEach(cell => {
+                cell.value = '';
+                cell.classList.remove('correct');
+                cell.classList.remove('incorrect');
+            });
+            
+            inputStatus.textContent = 'Введите код доступа';
+            inputStatus.className = 'input-status';
+            inputSubmitBtn.style.display = 'block';
+            inputBackBtn.style.display = 'none';
+            
+            // Фокус на первую ячейку
+            setTimeout(() => {
+                inputCells[0].focus();
+            }, 100);
+        }
+        
+        function hideCodeInputScreen() {
+            codeInputScreen.style.display = 'none';
+        }
+        
+        function checkInputCode() {
+            let inputCode = '';
+            inputCells.forEach(cell => {
+                inputCode += cell.value.toUpperCase();
+            });
+            
+            return inputCode === correctCode;
+        }
+        
+        function validateInputCode() {
+            const isCodeCorrect = checkInputCode();
+            
+            if (isCodeCorrect) {
+                // Код правильный
+                inputCells.forEach(cell => {
+                    cell.classList.remove('incorrect');
+                    cell.classList.add('correct');
+                });
+                
+                inputStatus.textContent = 'ДОСТУП РАЗРЕШЕН';
+                inputStatus.className = 'input-status success';
+                inputSubmitBtn.style.display = 'none';
+                inputBackBtn.style.display = 'none';
+                
+                // Переход к загрузке через 2 секунды
+                setTimeout(() => {
+                    hideCodeInputScreen();
+                    loadingScreen.style.display = 'flex';
+                    startMatrixRain();
+                    
+                    setTimeout(() => {
+                        simulateLoading();
+                    }, 1500);
+                }, 2000);
+                
+                return true;
+            } else {
+                // Код неправильный
+                inputCells.forEach(cell => {
+                    cell.classList.remove('correct');
+                    cell.classList.add('incorrect');
+                });
+                
+                inputStatus.textContent = 'НЕВЕРНЫЙ КОД! ДОСТУП ЗАПРЕЩЕН';
+                inputStatus.className = 'input-status error';
+                inputSubmitBtn.style.display = 'none';
+                inputBackBtn.style.display = 'block';
+                
+                return false;
+            }
+        }
+        
+        // Функция для запуска процесса удаления
+        function startDeleteProcess() {
+            // Скрываем экран действий и показываем экран удаления
+            actionScreen.style.display = 'none';
+            deleteScreen.style.display = 'flex';
+            
+            // Очищаем терминал
+            deleteTerminal.innerHTML = '';
+            deleteProgress.style.width = '0%';
+            
+            // Общее время процесса: 45 секунд
+            const totalTime = 45000; // 45 секунд в миллисекундах
+            const processCount = deleteProcesses.length;
+            const timePerProcess = totalTime / processCount;
+            
+            let currentProcess = 0;
+            
+            // Функция для добавления новой строки в терминал
+            function addProcessLine() {
+                if (currentProcess < processCount) {
+                    const line = document.createElement('div');
+                    line.className = 'process-terminal-line';
+                    line.textContent = deleteProcesses[currentProcess];
+                    deleteTerminal.appendChild(line);
+                    
+                    // Прокрутка вниз
+                    deleteTerminal.scrollTop = deleteTerminal.scrollHeight;
+                    
+                    // Обновляем прогресс
+                    const progress = ((currentProcess + 1) / processCount) * 100;
+                    deleteProgress.style.width = `${progress}%`;
+                    
+                    currentProcess++;
+                    
+                    // Рекурсивно вызываем следующую строку
+                    setTimeout(addProcessLine, timePerProcess);
+                } else {
+                    // Все процессы завершены
+                    // Ждем 1 секунду, затем очищаем терминал и показываем финальное сообщение
+                    setTimeout(() => {
+                        deleteTerminal.innerHTML = '';
+                        
+                        const finalMessage = document.createElement('div');
+                        finalMessage.className = 'process-terminal-final delete';
+                        finalMessage.textContent = 'СИСТЕМА ИММЕРСИЯ УДАЛЕНА';
+                        deleteTerminal.appendChild(finalMessage);
+                        
+                        // Прокрутка вниз
+                        deleteTerminal.scrollTop = deleteTerminal.scrollHeight;
+                    }, 1000);
+                }
+            }
+            
+            // Запускаем процесс
+            setTimeout(addProcessLine, 1000);
+        }
+
+        // Функция для запуска процесса перезапуска
+        function startRestartProcess() {
+            // Скрываем экран действий и показываем экран перезапуска
+            actionScreen.style.display = 'none';
+            restartScreen.style.display = 'flex';
+            
+            // Очищаем терминал
+            restartTerminal.innerHTML = '';
+            restartProgress.style.width = '0%';
+            
+            // Общее время процесса: 45 секунд
+            const totalTime = 45000; // 45 секунд в миллисекундах
+            const processCount = restartProcesses.length;
+            const timePerProcess = totalTime / processCount;
+            
+            let currentProcess = 0;
+            
+            // Функция для добавления новой строки в терминал
+            function addProcessLine() {
+                if (currentProcess < processCount) {
+                    const line = document.createElement('div');
+                    line.className = 'process-terminal-line';
+                    line.textContent = restartProcesses[currentProcess];
+                    restartTerminal.appendChild(line);
+                    
+                    // Прокрутка вниз
+                    restartTerminal.scrollTop = restartTerminal.scrollHeight;
+                    
+                    // Обновляем прогресс
+                    const progress = ((currentProcess + 1) / processCount) * 100;
+                    restartProgress.style.width = `${progress}%`;
+                    
+                    currentProcess++;
+                    
+                    // Рекурсивно вызываем следующую строку
+                    setTimeout(addProcessLine, timePerProcess);
+                } else {
+                    // Все процессы завершены
+                    // Ждем 1 секунду, затем очищаем терминал и показываем финальное сообщение
+                    setTimeout(() => {
+                        restartTerminal.innerHTML = '';
+                        
+                        const finalMessage = document.createElement('div');
+                        finalMessage.className = 'process-terminal-final restart';
+                        finalMessage.textContent = 'ПЕРЕЗАГРУЗКА СИСТЕМЫ ИММЕРСИИ ПРОШЛА УСПЕШНО';
+                        restartTerminal.appendChild(finalMessage);
+                        
+                        // Прокрутка вниз
+                        restartTerminal.scrollTop = restartTerminal.scrollHeight;
+                    }, 1000);
+                }
+            }
+            
+            // Запускаем процесс
+            setTimeout(addProcessLine, 1000);
+        }
+        
+        // Кнопка "ПОДОБРАТЬ" - запуск подбора кода
+        guessBtn.addEventListener('click', function() {
+            hideError();
+            startCodeGuessing();
+        });
+        
+        // Кнопка "ВОЙТИ" на экране подбора кода
+        accountEnterBtn.addEventListener('click', function() {
+            if (lockedCells < 6) return;
+            
+            // Проверяем код
+            if (checkCode()) {
+                // Правильный код - показываем экран ввода кода
+                accountLoginScreen.style.display = 'none';
+                showCodeInputScreen();
+            } else {
+                // Неправильный код
+                showError();
+            }
+        });
+        
+        // Кнопка "ВЕРНУТЬСЯ" - сброс кода
+        retryBtn.addEventListener('click', function() {
+            resetAllCode();
+        });
+        
+        // Кнопка "ПОДТВЕРДИТЬ" на экране ввода кода
+        inputSubmitBtn.addEventListener('click', function() {
+            validateInputCode();
+        });
+        
+        // Кнопка "ВЕРНУТЬСЯ" на экране ввода кода
+        inputBackBtn.addEventListener('click', function() {
+            hideCodeInputScreen();
+            accountLoginScreen.style.display = 'flex';
+            resetAllCode();
+        });
+        
+        // Обработка ввода в ячейки кода
+        inputCells.forEach((cell, index) => {
+            // Ограничиваем ввод только буквами и цифрами
+            cell.addEventListener('input', function() {
+                this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                
+                // Автоматический переход к следующей ячейке
+                if (this.value.length === 1 && index < 5) {
+                    inputCells[index + 1].focus();
+                }
+                
+                // Если все ячейки заполнены, автоматически проверяем код
+                let allFilled = true;
+                inputCells.forEach(c => {
+                    if (c.value === '') {
+                        allFilled = false;
+                    }
+                });
+                
+                if (allFilled) {
+                    validateInputCode();
+                }
+            });
+            
+            // Обработка клавиш
+            cell.addEventListener('keydown', function(e) {
+                // Backspace - переход к предыдущей ячейке
+                if (e.key === 'Backspace' && this.value === '' && index > 0) {
+                    inputCells[index - 1].focus();
+                }
+                
+                // Enter - подтверждение кода
+                if (e.key === 'Enter') {
+                    if (index === 5) {
+                        validateInputCode();
+                    } else if (this.value.length === 1) {
+                        inputCells[index + 1].focus();
+                    }
+                }
+                
+                // Стрелки для навигации
+                if (e.key === 'ArrowLeft' && index > 0) {
+                    inputCells[index - 1].focus();
+                    e.preventDefault();
+                }
+                if (e.key === 'ArrowRight' && index < 5) {
+                    inputCells[index + 1].focus();
+                    e.preventDefault();
+                }
+            });
+        });
+        
+        // Вход в систему (переход на рабочий стол)
+        enterButton.addEventListener('click', function() {
+            if (!isBooted) return;
+            
+            enterButton.style.opacity = '0';
+            
+            setTimeout(() => {
+                enterButton.style.display = 'none';
+                
+                loadingScreen.style.display = 'none';
+                desktopScreen.style.display = 'flex';
+                
+                stopMatrixRain();
+                
+                setTimeout(() => {
+                    const desktopMatrixRain = document.createElement('div');
+                    desktopMatrixRain.id = 'desktop-matrix-rain';
+                    desktopMatrixRain.className = 'matrix-rain';
+                    desktopMatrixRain.style.zIndex = '0';
+                    desktopScreen.appendChild(desktopMatrixRain);
+                    
+                    runeInterval = setInterval(createRune, 80);
+                }, 500);
+                
+                setTimeout(() => {
+                    showRules();
+                }, 1000);
+            }, 500);
+        });
+        
+        // Кнопка "ЗАПОМНИЛ" - закрытие правил и показ консоли
+        rememberButton.addEventListener('click', function() {
+            hideRulesAndShowConsole();
+        });
+        
+        // Кнопка возврата на экране конца
+        returnBtn.addEventListener('click', function() {
+            // Скрываем экран конца
+            endScreen.style.display = 'none';
+            
+            // Останавливаем дождь рун на экране конца
+            if (endScreen.runeInterval) {
+                clearInterval(endScreen.runeInterval);
+            }
+            
+            // Возвращаемся к началу игры
+            desktopScreen.style.display = 'none';
+            accountLoginScreen.style.display = 'flex';
+            
+            // Сбрасываем все состояния
+            resetAllCode();
+            remainingAttempts = 3;
+        });
+        
+        // Обработчики для экрана действий
+        deleteBtn.addEventListener('click', function() {
+            actionStatus.textContent = 'Инициализация протокола удаления...';
+            actionStatus.className = 'action-status';
+            
+            // Запускаем процесс удаления через 2 секунды
+            setTimeout(() => {
+                startDeleteProcess();
+            }, 2000);
+        });
+        
+        refreshBtn.addEventListener('click', function() {
+            actionStatus.textContent = 'Инициализация протокола перезапуска...';
+            actionStatus.className = 'action-status';
+            
+            // Запускаем процесс перезапуска через 2 секунды
+            setTimeout(() => {
+                startRestartProcess();
+            }, 2000);
+        });
+        
+        // Обработчики для кнопки info
+        infoButton.addEventListener('click', showInfoWindow);
+        
+        // Обработчик для кнопки закрытия окна info
+        closeInfoBtn.addEventListener('click', hideInfoWindow);
+        
+        // Закрыть окно info при клике вне его
+        window.addEventListener('click', function(event) {
+            if (event.target === infoWindow) {
+                hideInfoWindow();
+            }
+        });
+        
+        // Запрещаем взаимодействие с консолью
+        document.addEventListener('selectstart', function(e) {
+            if (desktopScreen.style.display === 'flex') {
+                e.preventDefault();
+                return false;
+            }
+        });
+        
+        // Обработка нажатия клавиш на рабочем столе
+        document.addEventListener('keydown', function(e) {
+            if (desktopScreen.style.display === 'flex' && consoleWindow.style.display === 'block') {
+                consoleWindow.style.transform = `translate(${Math.random() * 8 - 4}px, ${Math.random() * 8 - 4}px)`;
+                
+                setTimeout(() => {
+                    consoleWindow.style.transform = 'translate(0, 0)';
+                }, 100);
+                
+                if (e.keyCode === 32 || e.keyCode === 13) {
+                    document.body.style.backgroundColor = '#003300';
+                    setTimeout(() => {
+                        document.body.style.backgroundColor = '#000';
+                    }, 100);
+                }
+            }
+        });
+        
+        // Инициализация при загрузке страницы
+        window.addEventListener('load', function() {
+            const accountMatrixRain = document.createElement('div');
+            accountMatrixRain.id = 'account-matrix-rain';
+            accountMatrixRain.className = 'matrix-rain';
+            accountMatrixRain.style.zIndex = '0';
+            accountLoginScreen.appendChild(accountMatrixRain);
+            
+            runeInterval = setInterval(() => {
+                const rune = document.createElement('div');
+                rune.className = 'rune';
+                rune.textContent = allChars[Math.floor(Math.random() * allChars.length)];
+                rune.style.left = Math.random() * 100 + 'vw';
+                rune.style.top = '-50px';
+                rune.style.fontSize = (Math.random() * 8 + 18) + 'px';
+                rune.style.opacity = Math.random() * 0.5 + 0.4;
+                rune.style.color = '#8a2be2';
+                rune.style.textShadow = '0 0 10px #8a2be2';
+                rune.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                accountMatrixRain.appendChild(rune);
+                
+                setTimeout(() => {
+                    if (rune.parentNode === accountMatrixRain) {
+                        accountMatrixRain.removeChild(rune);
+                    }
+                }, 5000);
+            }, 300);
+            
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    const loginContainer = document.querySelector('.login-container');
+                    loginContainer.style.boxShadow = `0 0 ${Math.random() * 30 + 50}px rgba(138, 43, 226, ${Math.random() * 0.4 + 0.3})`;
+                    setTimeout(() => {
+                        loginContainer.style.boxShadow = '0 0 60px rgba(138, 43, 226, 0.6)';
+                    }, 150);
+                }
+            }, 800);
+            
+            setInterval(() => {
+                if (Math.random() > 0.8 && guessBtn.style.display !== 'none') {
+                    guessBtn.style.transform = `translateX(${Math.random() * 4 - 2}px)`;
+                    guessBtn.style.boxShadow = `0 0 ${Math.random() * 20 + 15}px rgba(255, 153, 0, ${Math.random() * 0.5 + 0.3})`;
+                    
+                    setTimeout(() => {
+                        guessBtn.style.transform = 'translateX(0)';
+                        guessBtn.style.boxShadow = '0 0 15px rgba(255, 153, 0, 0.3)';
+                    }, 100);
+                }
+            }, 500);
+            
+            setInterval(() => {
+                if (infoButton.style.display === 'flex' && Math.random() > 0.8) {
+                    infoButton.style.transform = `translate(${Math.random() * 4 - 2}px, ${Math.random() * 4 - 2}px)`;
+                    infoButton.style.boxShadow = `0 0 ${Math.random() * 15 + 15}px rgba(0, 255, 0, ${Math.random() * 0.5 + 0.3})`;
+                    
+                    setTimeout(() => {
+                        infoButton.style.transform = 'translate(0, 0)';
+                        infoButton.style.boxShadow = '0 0 15px rgba(0, 255, 0, 0.3)';
+                    }, 100);
+                }
+            }, 600);
+        });
+    </script>
+</body>
+</html>
